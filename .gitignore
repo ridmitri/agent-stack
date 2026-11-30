@@ -1,0 +1,14 @@
+*.private.mdc
+.playwright-mcp/
+node_modules/
+
+
+__pycache__/
+
+!AGENTS.md
+!skills/
+.work/
+
+# Local Gitleaks configuration and private generated state.
+/config/gitleaks/.gitleaks.toml
+/config/gitleaks/.private/

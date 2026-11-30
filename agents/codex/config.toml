@@ -1,0 +1,23 @@
+[agents.engineer]
+description = "engineer"
+config_file = "agents/engineer.toml"
+
+[agents.reviewer]
+description = "reviewer"
+config_file = "agents/reviewer.toml"
+
+[agents.clanker]
+description = "clanker"
+config_file = "agents/clanker.toml"
+
+[agents.worker]
+description = "worker"
+config_file = "agents/worker.toml"
+
+[agents.designer]
+description = "Create html pages with clean design"
+config_file = "agents/designer.toml"
+
+[agents.dry]
+description = "Test agent"
+config_file = "agents/dry.toml"

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Insert the proper title based on the content of the document -->
+  <title>Untitled</title>
+  <style>
+    /* 1. CSS VARIABLES (Theme & Colors)
+       AGENT: Keep these variables. Do not replace this theme with another palette. */
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+
+      --primary: #2563eb;
+      --primary-bg: #eff6ff;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+
+      --code-bg: #0f172a;
+      --code-text: #f8fafc;
+      --radius: 8px;
+      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0f19;
+        --surface: #111827;
+        --border: #1f2937;
+        --text: #f9fafb;
+        --text-muted: #9ca3af;
+
+        --primary: #3b82f6;
+        --primary-bg: #1e293b;
+        --success: #22c55e;
+        --success-bg: #064e3b;
+        --warning: #f59e0b;
+        --warning-bg: #451a03;
+        --danger: #ef4444;
+        --danger-bg: #450a0a;
+
+        --code-bg: #030712;
+        --code-text: #e5e7eb;
+        --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4);
+      }
+    }
+
+    /* 2. BASE STYLES
+       AGENT: body is 1rem / line-height 1.4. Do not restore huge type (1.5rem body, 2.75rem headings) or the mini scale (0.8125rem body, 1rem h1). */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 1rem;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    /* AGENT: .page uses flexible width that uses the available viewport. 660px is a recommended small viewport, not a width or a maximum. Do not add a 660px max-width or any other fixed max. The layout must remain usable at 660px with no horizontal overflow. */
+    .page {
+      width: 100%;
+      padding: 0 1rem 1rem;
+    }
+
+    /* AGENT: #sidebar-toggle is the only sidebar control. Do not add another sidebar toggle. */
+    .sidebar-toggle {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+
+    /* 3. HEADER
+       AGENT: header is sticky. Do not remove position: sticky or top: 0 from header. */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 0.35rem 0;
+    }
+
+    .title-group {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    /* AGENT: .title-group h1 is 1.25rem. Do not restore 2.75rem headings or the mini 1rem h1. */
+    .title-group h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    h1,
+    .subtitle,
+    td,
+    code {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .sidebar-open,
+    .sidebar-close {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* 4. COLUMN AND THE ONE SIDEBAR
+       AGENT: .layout is the only content row. .sidebar is the only sidebar. Do not add a second aside, nav rail, or sidebar. Collapsed, .sidebar is display:none. Open, the sidebar stays inside .page on .sidebar-toggle:checked ~ .layout and must not cause horizontal overflow. */
+    .layout {
+      display: block;
+      padding-top: 0.25rem;
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+
+    .sidebar {
+      display: none;
+    }
+
+    .sidebar-toggle:checked ~ .layout {
+      display: grid;
+      grid-template-columns: 1fr min(200px, 40%);
+      gap: 1rem;
+      align-items: start;
+    }
+
+    .sidebar-toggle:checked ~ .layout .sidebar {
+      display: block;
+      border-left: 1px solid var(--border);
+      padding: 0.25rem 0 0.25rem 0.5rem;
+    }
+
+    /* 5. SECTIONS
+       AGENT: Keep .section. Do not restore metric cards (Total, Done, Needs you, Failed). Do not add a heading above the summary table. */
+    .section {
+      padding: 0.35rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    details {
+      padding: 0.35rem 0;
+      font-size: 1rem;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      padding: 0.25rem 0;
+    }
+
+    /* 6. TABLES
+       AGENT: table text is 1rem. Do not restore huge type or the mini 0.8125rem table. */
+    .table-container {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 1rem;
+    }
+
+    th {
+      background-color: var(--bg);
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 0.2rem 0.35rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.2rem 0.35rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* 7. STATUS BADGES */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-warning { background: var(--warning-bg); color: var(--warning); }
+    .badge-danger  { background: var(--danger-bg);  color: var(--danger); }
+    .badge-info    { background: var(--primary-bg); color: var(--primary); }
+
+    /* 8. LOGS / TERMINAL OUTPUT
+       AGENT: pre is 0.875rem. Do not restore huge type or the mini 0.75rem pre. */
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 0.35rem 0.5rem;
+      border-radius: var(--radius);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.875rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page">
+    <!-- AGENT: #sidebar-toggle collapses .sidebar. Do not add a second toggle or a second sidebar. -->
+    <input id="sidebar-toggle" class="sidebar-toggle" type="checkbox">
+
+    <!-- AGENT: Replace the sample title, subtitle, and badge. Replace the TASK-ID href and link text from task.jira. Omit the <a> when task.jira is null or missing. Keep header sticky. -->
+    <header>
+      <div class="title-group">
+        <h1>Nightly Pipeline Report</h1>
+        <div class="subtitle">Generated on: <strong>2026-10-09 14:30 UTC</strong></div>
+        TASK-ID
+      </div>
+      <div>
+        <span class="badge badge-success">Completed</span>
+        <label class="sidebar-open" for="sidebar-toggle">Notes</label>
+      </div>
+    </header>
+
+    <div class="layout">
+      <main class="main">
+        <!-- AGENT: Replace the sample table rows and pre. Keep .section, .table-container, table, thead, tbody, and pre. Do not add a heading above the summary table. Do not restore metric cards. -->
+        <section class="section">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Record</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>implement-restyle-the-shell-for-a-one-second-intervention-view</code></td>
+                  <td><span class="badge badge-danger">failed</span></td>
+                </tr>
+                <tr>
+                  <td><code>verify-layout</code></td>
+                  <td><span class="badge badge-info">in-progress</span></td>
+                </tr>
+                <tr>
+                  <td><code>review-copy</code></td>
+                  <td><span class="badge badge-warning">manual</span></td>
+                </tr>
+                <tr>
+                  <td><code>approve-copy</code></td>
+                  <td><span class="badge badge-success">done</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <pre>failed: implement-restyle-the-shell-for-a-one-second-intervention-view
+inputs:
+  - .agents/skills/task-manager/references/implement.md
+  - iteration_3.md
+
+unfinished human: review-copy
+inputs:
+  - Confirm the summary table and collapsed workflow details</pre>
+        </section>
+
+        <details>
+          <summary>Workflow details</summary>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Record</th>
+                  <th>Agent</th>
+                  <th>Kind</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>spec</code></td>
+                  <td>clanker</td>
+                  <td>implement</td>
+                  <td>done</td>
+                </tr>
+                <tr>
+                  <td><code>implement-restyle-the-shell-for-a-one-second-intervention-view</code></td>
+                  <td>worker</td>
+                  <td>implement</td>
+                  <td>failed</td>
+                </tr>
+                <tr>
+                  <td><code>verify-layout</code></td>
+                  <td>worker</td>
+                  <td>implement</td>
+                  <td>in-progress</td>
+                </tr>
+                <tr>
+                  <td><code>review-copy</code></td>
+                  <td>null</td>
+                  <td>human</td>
+                  <td>manual</td>
+                </tr>
+                <tr>
+                  <td><code>approve-copy</code></td>
+                  <td>null</td>
+                  <td>human</td>
+                  <td>done</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </main>
+
+      <!-- AGENT: .sidebar is the only sidebar. Replace this sample note or leave it. Do not add another sidebar. The open sidebar stays inside .page and must not cause horizontal overflow. -->
+      <aside class="sidebar">
+        <label class="sidebar-close" for="sidebar-toggle">Close</label>
+        <div class="section-title">Notes</div>
+        <p>Sample note. Replace this text.</p>
+      </aside>
+    </div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,32 @@
+task:
+  skill: 'task-manager'
+  role: 'orchestrator'
+  projectPath: examples/acme
+  taskName: sprint_1
+  branchName: sprint_1
+  currentStep: M03-R01
+
+# Sprint 1 delivers M03. Records are milestone tasks, not inner spec/plan/implement
+# steps. Each work item runs task_new; later phases live in that task's .meta.yml.
+# Blockers are verification checks (manual), not implementation tasks.
+
+workflow:
+  - id: M03-R01
+    agent: worker
+    inputs:
+      - skill task-manager/references/new.md
+      - docs/roadmap.md
+      - |
+        Follow new.md. Do not execute spec, research, plan, or implement.
+        TASK_NAME=T-01_create_workspace
+        Fully copy M03-R01 from docs/roadmap.md into spec.md.
+        Later phases belong in .meta.T-01_create_workspace.yml.
+    status: todo
+
+  - id: M03-B01
+    agent: null
+    inputs:
+      - |
+        Confirm M03-B01: identity provider is available for workspace creation.
+        This is a verification check, not a work item. Do not create a task folder.
+    status: manual

@@ -1,0 +1,72 @@
+task:
+  # project meta
+  domain: <domain> # e.g. frontend, backend, developer-tooling; examples are non-exhaustive
+  jira: <jira>
+  # Optional testing links
+  # testURLs:
+  #   - 'https://frontend.example.test/path?fixture=value#view'
+  #   - 'http://127.0.0.1:3000/path?fixture=value#view'
+  
+  # task meta
+  projectPath: <projectPath>
+  taskName: <taskName>
+  branchName: <branchName>
+  worktreeName: null # actual managed worktree name while assigned; removed after eject
+  activeTaskDirectory: <absoltePathToTaskFolder>
+  activeTaskMetadata: <absoltePathToTaskFolder/.meta.taskId.yml>
+  agentWorkingDirectory: <absoltePathToProject>
+  currentStep: spec
+
+workflow:
+  - id: spec
+    agent: clanker
+    inputs:
+      - skill task-manager/references/spec.md
+      - spec.md
+    outputs: [spec.md]
+    status: todo
+
+  - id: research
+    agent: worker
+    inputs:
+      - skill task-manager/references/research.md
+      - spec.md
+    outputs: [research.md]
+    status: todo
+
+  - id: plan
+    agent: engineer
+    inputs:
+      - skill task-manager/references/plan.md
+      - spec.md
+      - research.md
+    outputs: [plan.md]
+    status: todo
+
+  - id: plan-sanity-check
+    kind: interview
+    agent: engineer
+    inputs:
+      - skill task-manager/references/interview.md
+      - spec.md
+      - plan.md
+    outputs: [plan.md]
+    status: todo
+
+  - id: loop-tasks
+    kind: loop
+    agent: worker
+    inputs:
+      - skill task-manager/references/loop.md
+      - skill task-manager/references/implement.md
+      - spec.md
+      - plan.md
+    outputs: []
+    status: todo
+
+  - id: checks
+    agent: clanker
+    inputs:
+      - skill task-manager/references/checks.md
+    outputs: []
+    status: todo
