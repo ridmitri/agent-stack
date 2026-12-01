@@ -13,6 +13,12 @@ All `.work/` paths are globally ignored and outside version control. Typical tas
 
 Each task tracking folder is located at repository-root `.work/<task-id>/`. Resolved tasks are moved to `./main/`.
 
+## Task worktrees
+
+- Create and use a dedicated worktree for each task by default. Perform task source changes in that worktree, not in the main working tree.
+- Populate the worktree with Git-tracked files and any additional files specified by `.worktreeinclude`. Do not copy other untracked or ignored files from the main working tree.
+- Keep task artifacts in the task tracking folder and record the assigned worktree and working directory in the task metadata so the workflow can find them.
+
 ## Workflow Stages
 
 Every task must follow these sequential stages:

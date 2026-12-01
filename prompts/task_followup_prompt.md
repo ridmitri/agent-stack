@@ -19,10 +19,10 @@ Do not create Jira tasks, your goal is to create draft markdown documents.
 
 ## Language
 
-Use regular professionsl language for description section titles, like:
+Use regular professionsl language for titles, like:
 - Problem Statement
 - Acceptance Criteria
 
-All text and content must be written as fellow dev communication style.
+Description text and content must be written as fellow dev communication style.
 Do not overload text with professional jargon.
 Avoid converstation filter.
