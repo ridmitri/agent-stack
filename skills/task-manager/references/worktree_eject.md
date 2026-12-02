@@ -2,9 +2,11 @@
 
 Perform only this assigned handoff. Read the supplied task metadata and
 repository-provided source-control instructions. This optional operation may
-require a worktree-manager CLI, Git, a public GitLab CLI, authenticated access,
-and an explicitly selected remote/project/target. Discover commands from the
-available CLI's `--help`; never guess destructive flags or install tooling.
+require a worktree manager, Git, a configured Git provider, and an explicitly
+selected remote, repository/project, and target. Discover commands from the
+available worktree manager's or Git's `--help`; never guess destructive flags
+or install tooling. A review request means a pull request or merge request on
+the configured Git provider.
 
 ## Select the worktree tool
 
@@ -37,7 +39,7 @@ safe supported operation cannot be established, stop without mutation.
   against manager registration and the absolute `agentWorkingDirectory`; never
   infer a path from the name alone.
 - If `worktreeName` is absent or null, return a successful no-op without push,
-  merge-request creation, removal, or metadata patch.
+  pull-request or merge-request creation, removal, or metadata patch.
 - Otherwise resolve the exact worktree and verify a unique match whose absolute
   path equals `agentWorkingDirectory`, whose branch equals `branchName`, and
   which is separate from the canonical project. Stop on mismatch or an active
@@ -71,7 +73,7 @@ safe supported operation cannot be established, stop without mutation.
    directory are gone; inspect any surviving state and use only documented
    cleanup operations. Stop if safe cleanup cannot be established; do not use
    recursive deletion or force flags. Verify the local and remote branches,
-   merge request, and task artifacts remain available.
+   pull request, and task artifacts remain available.
 6. Return the metadata patch and evidence below. Only successful removal permits
    removal of `worktreeName`; failure retains recoverable identity. The
    orchestrator applies the patch and updates record status.
@@ -79,8 +81,9 @@ safe supported operation cannot be established, stop without mutation.
 ## Result and recovery
 
 Return success or failure and each completed stage, including original worktree
-name, path and branch; pushed commit and remote branch; merge-request URL and
-verified source/target; selected tool and registration/filesystem removal
+name, path and branch; pushed commit, provider, repository/project, and remote
+branch; pull-request URL and verified source/target branches and
+repositories/projects; selected tool and registration/filesystem removal
 evidence; preserved artifact paths; and any incomplete action. Persist enough
 evidence in the caller's result to recover an interrupted workflow without
 repeating an operation whose outcome cannot be established.
