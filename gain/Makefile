@@ -1,7 +1,8 @@
 GO ?= go
+GOFMT ?= gofmt
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
 
-.PHONY: all build binaries test vet clean
+.PHONY: all build binaries test vet clean check fmt-check lint modernize-check
 
 all: build test vet
 
@@ -25,6 +26,26 @@ test:
 
 vet:
 	$(GO) vet ./...
+
+check: fmt-check lint vet test modernize-check
+
+fmt-check:
+	@set -eu; \
+	if ! unformatted=$$(find . -type d \( -name .git -o -name vendor -o -name bin -o -name ignore \) -prune -o -type f -name '*.go' -exec $(GOFMT) -l {} +); then \
+		echo 'gofmt check failed to inspect Go files' >&2; \
+		exit 1; \
+	fi; \
+	if [ -n "$$unformatted" ]; then \
+		printf '%s\n' "$$unformatted"; \
+		echo 'Go files need formatting; run gofmt on the listed files and review the diff' >&2; \
+		exit 1; \
+	fi
+
+lint:
+	$(GO) run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+modernize-check:
+	$(GO) fix -diff ./...
 
 clean:
 	rm -rf bin

@@ -70,12 +70,12 @@ func TestFrontmatterCommandErrorsLeaveStdoutEmpty(t *testing.T) {
 		},
 		{
 			name:      "invalid YAML",
-			content:   stringPointer("---\nitems: [broken\n---\n"),
+			content:   new("---\nitems: [broken\n---\n"),
 			wantError: "parse frontmatter",
 		},
 		{
 			name:      "unterminated frontmatter",
-			content:   stringPointer("---\ntitle: missing close\n"),
+			content:   new("---\ntitle: missing close\n"),
 			wantError: "opening delimiter is not closed",
 		},
 	}
@@ -136,10 +136,6 @@ func TestFrontmatterCommandPropagatesOutputError(t *testing.T) {
 	if err := RootCmd.Execute(); !errors.Is(err, writeErr) {
 		t.Fatalf("execute error = %v, want wrapped %v", err, writeErr)
 	}
-}
-
-func stringPointer(value string) *string {
-	return &value
 }
 
 type errorWriter struct {

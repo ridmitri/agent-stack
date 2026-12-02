@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -42,7 +43,7 @@ func TestEQCommandWritesMetadataPathsByDefault(t *testing.T) {
 	if stderr.Len() != 0 {
 		t.Errorf("stderr = %q, want empty", stderr.String())
 	}
-	if _, err := os.Stat(filepath.Join(newer, ".meta.newer.yml")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(newer, ".meta.newer.yml")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("test expected metadata file to be absent, stat error = %v", err)
 	}
 }
@@ -121,8 +122,8 @@ func TestEQCommandEmptyResultsWriteNothing(t *testing.T) {
 func TestEQCommandRejectsExcessArgumentsWithUsageError(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	err := executeEQ(&stdout, &stderr, []string{"eq", "one", "two"})
-	var usageErr *EQUsageError
-	if !errors.As(err, &usageErr) {
+	usageErr, ok := errors.AsType[*EQUsageError](err)
+	if !ok {
 		t.Fatalf("execute error = %v, want EQUsageError", err)
 	}
 	if usageErr.ExitCode() != 2 {
@@ -162,12 +163,13 @@ func TestEQCommandReportsFilesystemErrorsBeforeOutput(t *testing.T) {
 func TestEQCommandPropagatesOutputAndShortWriteErrors(t *testing.T) {
 	workspace := t.TempDir()
 	makeEQTask(t, workspace, "task", false)
+	writeErr := errors.New("output unavailable")
 	for _, test := range []struct {
 		name   string
 		writer io.Writer
 		want   error
 	}{
-		{name: "write error", writer: errorWriter{err: errors.New("output unavailable")}, want: errors.New("output unavailable")},
+		{name: "write error", writer: errorWriter{err: writeErr}, want: writeErr},
 		{name: "short write", writer: shortWriter{}, want: io.ErrShortWrite},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -175,7 +177,7 @@ func TestEQCommandPropagatesOutputAndShortWriteErrors(t *testing.T) {
 			RootCmd.SetErr(io.Discard)
 			RootCmd.SetArgs([]string{"eq", workspace})
 			err := RootCmd.Execute()
-			if err == nil || err.Error() != test.want.Error() {
+			if !errors.Is(err, test.want) {
 				t.Fatalf("execute error = %v, want %v", err, test.want)
 			}
 		})

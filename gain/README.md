@@ -18,9 +18,33 @@ Build the supported Linux, macOS, and Windows binaries under `bin/<os>/<arch>/`:
 make binaries
 ```
 
-The standard development targets are `make test`, `make vet`, and `make clean`.
-`make` runs the local build, tests, and vet. These targets use the Go toolchain
-and do not install `gain` or update dependencies.
+The module requires Go 1.27.3 or newer. Run the complete local validation suite
+with:
+
+```sh
+make check
+```
+
+`make check` validates formatting, runs Staticcheck, `go vet`, tests, and the Go
+modernization check (`go fix -diff`). It reports findings and exits unsuccessfully
+when a check fails. It does not rewrite source files, update application
+dependencies, install executables, or rebuild `bin/gain`. The first lint run may
+download the pinned Staticcheck v0.8.2 tool into the Go module cache.
+
+Run an individual check with `make fmt-check`, `make lint`, `make vet`,
+`make test`, or `make modernize-check`. `golint` is deprecated and frozen; Gain
+uses the maintained Staticcheck tool alongside `go vet` instead. See the
+[golint project notice](https://golang.org/x/lint) and
+[Staticcheck documentation](https://staticcheck.dev/docs/).
+
+Formatting and modernization fixes are deliberate source edits. To review
+formatting changes, run `gofmt -d` on the files reported by `make fmt-check`;
+apply them with `gofmt -w` only after reviewing the diff. To preview
+modernization changes, run `go fix -diff ./...`; to apply them, run `go fix
+./...` and review the resulting source diff. Rerun `make check` after applying
+either kind of fix. `make` continues to run the local build, tests, and vet.
+These targets use the Go toolchain and do not install `gain` or update
+application dependencies.
 
 To build the scratch-container image, first run `make binaries`, then build for
 a supported Linux architecture, for example:

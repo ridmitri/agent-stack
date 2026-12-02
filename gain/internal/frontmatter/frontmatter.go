@@ -3,6 +3,7 @@ package frontmatter
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"math"
 
@@ -26,7 +27,7 @@ func Parse(markdown []byte) (map[string]any, error) {
 		return map[string]any{}, nil
 	}
 	if firstLineEnd < 0 {
-		return nil, fmt.Errorf("frontmatter opening delimiter is not closed")
+		return nil, errors.New("frontmatter opening delimiter is not closed")
 	}
 
 	blockStart := firstLineEnd + 1
@@ -49,7 +50,7 @@ func Parse(markdown []byte) (map[string]any, error) {
 		}
 		lineStart = nextLine
 	}
-	return nil, fmt.Errorf("frontmatter opening delimiter is not closed")
+	return nil, errors.New("frontmatter opening delimiter is not closed")
 }
 
 func parseMapping(block []byte) (map[string]any, error) {
@@ -62,7 +63,7 @@ func parseMapping(block []byte) (map[string]any, error) {
 		return nil, fmt.Errorf("decode YAML frontmatter: %w", err)
 	}
 	if len(document.Content) == 0 || document.Content[0].Kind != yaml.MappingNode {
-		return nil, fmt.Errorf("YAML frontmatter must be a top-level mapping")
+		return nil, errors.New("YAML frontmatter must be a top-level mapping")
 	}
 	converted, err := convertNode(document.Content[0], "$", make(map[*yaml.Node]bool))
 	if err != nil {
@@ -70,7 +71,7 @@ func parseMapping(block []byte) (map[string]any, error) {
 	}
 	mapping, ok := converted.(map[string]any)
 	if !ok {
-		return nil, fmt.Errorf("YAML frontmatter must be a top-level mapping")
+		return nil, errors.New("YAML frontmatter must be a top-level mapping")
 	}
 	return mapping, nil
 }

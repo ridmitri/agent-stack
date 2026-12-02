@@ -16,8 +16,7 @@ func main() {
 }
 
 func errorExitCode(err error) int {
-	var usageErr *cmd.EQUsageError
-	if errors.As(err, &usageErr) {
+	if usageErr, ok := errors.AsType[*cmd.EQUsageError](err); ok {
 		return usageErr.ExitCode()
 	}
 	return 1

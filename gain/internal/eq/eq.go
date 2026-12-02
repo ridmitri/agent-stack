@@ -2,7 +2,9 @@
 package eq
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -139,7 +141,7 @@ func isRepository(directory string) (bool, error) {
 	if err == nil {
 		return true, nil
 	}
-	if os.IsNotExist(err) {
+	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
 	return false, fmt.Errorf("inspect repository marker %q: %w", gitPath, err)
@@ -148,7 +150,7 @@ func isRepository(directory string) (bool, error) {
 func tasksInWorkDirectory(work string) ([]string, error) {
 	info, err := os.Lstat(work)
 	if err != nil {
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("inspect task directory %q: %w", work, err)
