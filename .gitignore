@@ -1,7 +1,7 @@
 *.private.mdc
 .playwright-mcp/
 node_modules/
-
+.gitleaks.toml
 
 __pycache__/
 
