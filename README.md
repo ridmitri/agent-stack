@@ -2,6 +2,18 @@
 
 A set of prompts and skills for AI-assisted development.
 
+## Gain
+
+Gain is a standalone CLI for listing active workspace tasks with `eq` and
+extracting Markdown YAML frontmatter as JSON with `frontmatter`. See the
+[Gain README](gain/README.md) for usage and supported build targets. To build
+the local binary:
+
+```sh
+cd gain
+make build
+```
+
 ## Task Manager
 
 The Task Manager skill implements an orchestrator pattern. Its core idea is to use CI pipeline design for a multi-step task workflow.

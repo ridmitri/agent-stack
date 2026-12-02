@@ -1,0 +1,130 @@
+# gain
+
+`gain` is a small, standalone Cobra CLI with two commands: `eq` lists active
+workspace tasks by recent activity, and `frontmatter` extracts generic YAML
+frontmatter from a Markdown file and prints it as JSON.
+
+## Build
+
+Build the local binary at `bin/gain`:
+
+```sh
+make build
+```
+
+Build the supported Linux, macOS, and Windows binaries under `bin/<os>/<arch>/`:
+
+```sh
+make binaries
+```
+
+The standard development targets are `make test`, `make vet`, and `make clean`.
+`make` runs the local build, tests, and vet. These targets use the Go toolchain
+and do not install `gain` or update dependencies.
+
+To build the scratch-container image, first run `make binaries`, then build for
+a supported Linux architecture, for example:
+
+```sh
+docker build --platform linux/amd64 -t gain .
+```
+
+The Docker image runs the matching `bin/linux/<arch>/gain` binary as `/gain`.
+
+## Run
+
+Run the built binary directly:
+
+```sh
+bin/gain --help
+bin/gain eq
+bin/gain eq /path/to/workspace
+bin/gain frontmatter path/to/document.md
+```
+
+### `eq [workspace-root]`
+
+`eq` lists active task directories across a workspace, newest activity first.
+With no argument, it uses a nonempty `WORKSPACE_PATH`; if that variable is empty
+or unset, it uses `~/work`. A supplied workspace root takes precedence over the
+environment variable. The selected root must be an accessible directory. It is
+resolved to its physical absolute path, so paths printed for a workspace chosen
+through a symlink use the physical path.
+
+For each active task, `eq` prints the expected metadata-file path
+`.meta.<task-name>.yml` inside the task directory, one absolute path per line.
+This is the only output form: metadata paths are printed by default, even when
+the metadata file does not exist, and `--meta` is not supported. An empty result
+writes nothing to standard output and succeeds. The command reads the workspace
+without changing its contents and does not require Python or `uv`.
+
+Discovery searches workspace directories, including hidden directories, and
+stops descending at each repository root (a directory containing a `.git`
+file or directory). This includes linked worktrees identified by a `.git` file.
+Within each repository, only immediate real directories under its real `.work`
+directory are considered tasks; `main`, `trash`, and `ignore` are excluded.
+Repository discovery skips directories named `.git`, `.work`, `ignore`, and
+`node_modules`, and does not follow directory symlinks. Symlinked `.work`
+directories and task directories are ignored. A task may be hidden or empty.
+
+Tasks are ordered by the newest modification time of any regular file beneath
+them, including files in nested or hidden directories. Entries named `ignore`
+and everything beneath them are omitted from activity ranking, as are symlinks.
+Times are compared at whole-second precision; equal times are ordered by
+ascending absolute task path using bytewise ordering. If a task has no eligible
+regular files, its directory modification time determines its position.
+
+An invalid or inaccessible workspace and filesystem inspection failures are
+reported on standard error and exit unsuccessfully. More than one positional
+argument prints usage to standard error and exits with status 2; other command
+failures use status 1. This native Gain command does not install or replace any
+existing shell function or wrapper.
+
+### `frontmatter <markdown-file>`
+
+`frontmatter` reads one Markdown file and writes one newline-terminated JSON
+object to standard output. It never changes the input file. The top-level YAML
+value must be a mapping with string keys. Nested mappings, arrays, strings,
+booleans, numbers, and null values are supported when they are JSON-compatible.
+YAML dates and timestamps are returned as strings.
+For example, given `article.md`:
+
+```markdown
+---
+title: Example
+published: true
+author:
+  name: Ada
+  links:
+    - https://example.test/ada
+tags: [notes, demo]
+---
+
+The Markdown body is ignored, including any later `---` lines.
+```
+
+Run:
+
+```sh
+bin/gain frontmatter article.md
+```
+
+Output:
+
+```json
+{"author":{"links":["https://example.test/ada"],"name":"Ada"},"published":true,"tags":["notes","demo"],"title":"Example"}
+```
+
+The opening `---` must be the first line (an optional UTF-8 BOM is accepted).
+Standalone `---` lines delimit the block; LF and CRLF line endings are
+accepted, and the closing delimiter may be the final line at EOF. Only the
+frontmatter block is parsed; the Markdown body is ignored. Files without
+frontmatter and empty frontmatter both produce `{}`. An opened block without a
+closing delimiter, malformed YAML, a non-mapping top-level value, non-string
+mapping keys, and YAML values that cannot be represented as JSON produce an
+error and a nonzero exit status. Read and output errors also fail the command;
+diagnostics are written to standard error. Exactly one file path is required.
+
+`gain` is built from this local module; it is not installed by these build
+instructions and does not perform automatic updates or require service
+credentials.
