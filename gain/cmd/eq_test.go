@@ -3,9 +3,11 @@ package cmd
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -120,20 +122,35 @@ func TestEQCommandEmptyResultsWriteNothing(t *testing.T) {
 }
 
 func TestEQCommandRejectsExcessArgumentsWithUsageError(t *testing.T) {
+	if os.Getenv("GAIN_TEST_EQ_USAGE") == "1" {
+		RootCmd.SetOut(os.Stdout)
+		RootCmd.SetErr(os.Stderr)
+		RootCmd.SetArgs([]string{"eq", "one", "two"})
+		if err := RootCmd.Execute(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	command := exec.Command(os.Args[0], "-test.run=^TestEQCommandRejectsExcessArgumentsWithUsageError$")
+	command.Env = append(os.Environ(), "GAIN_TEST_EQ_USAGE=1")
 	var stdout, stderr bytes.Buffer
-	err := executeEQ(&stdout, &stderr, []string{"eq", "one", "two"})
-	usageErr, ok := errors.AsType[*EQUsageError](err)
-	if !ok {
-		t.Fatalf("execute error = %v, want EQUsageError", err)
+	command.Stdout = &stdout
+	command.Stderr = &stderr
+	err := command.Run()
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		t.Fatalf("execute eq error = %v, want exit status 2\nstderr: %s", err, stderr.String())
 	}
-	if usageErr.ExitCode() != 2 {
-		t.Errorf("EQ usage exit code = %d, want 2", usageErr.ExitCode())
+	if exitErr.ExitCode() != 2 {
+		t.Fatalf("exit code = %d, want 2\nstderr: %s", exitErr.ExitCode(), stderr.String())
 	}
-	if !strings.Contains(err.Error(), "Usage: gain eq [workspace-root]") {
-		t.Errorf("usage error = %q, want command usage", err)
+	if !strings.Contains(stderr.String(), "Usage: gain eq [workspace-root]") {
+		t.Errorf("stderr = %q, want command usage", stderr.String())
 	}
-	if stdout.Len() != 0 || stderr.Len() != 0 {
-		t.Errorf("stdout/stderr = %q/%q, want both empty at Cobra boundary", stdout.String(), stderr.String())
+	if stdout.Len() != 0 {
+		t.Errorf("stdout = %q, want empty", stdout.String())
 	}
 }
 

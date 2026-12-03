@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"os"
 
@@ -11,13 +10,6 @@ import (
 func main() {
 	if err := cmd.RootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(errorExitCode(err))
+		os.Exit(1)
 	}
-}
-
-func errorExitCode(err error) int {
-	if usageErr, ok := errors.AsType[*cmd.EQUsageError](err); ok {
-		return usageErr.ExitCode()
-	}
-	return 1
 }
