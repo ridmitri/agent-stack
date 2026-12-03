@@ -82,10 +82,17 @@ bin/gain config set workspacePath /Users/example/work
 bin/gain config get workspacePath
 ```
 
-The JSON shape is `{"workspacePath":"/Users/example/work"}`. Unknown
-settings, wrong JSON types, empty values, malformed files, and filesystem
-failures are reported without replacing invalid configuration. A missing
-required setting produces an actionable error such as
+The canonical JSON shape is `{"workspacePath":"/Users/example/work"}`.
+Existing files with the legacy `WORKSPACE_PATH` key remain readable through
+`workspacePath`. If both keys are present, their decoded values must match;
+conflicting values are rejected with a contextual validation error. A
+successful `config set workspacePath ...` writes only the canonical key,
+migrating a compatible legacy file.
+
+Every present setting must be a nonempty JSON string. Empty or whitespace-only
+strings, `null`, wrong JSON types, unknown settings, malformed files, and
+filesystem failures are reported with config context; invalid configuration is
+not replaced. A missing required setting produces an actionable error such as
 `run gain config set workspacePath <path>`.
 
 ### `eq [workspace-root]`

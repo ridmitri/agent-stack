@@ -72,6 +72,70 @@ func TestRequireWorkspacePathReportsActionableMissingSetting(t *testing.T) {
 	}
 }
 
+func TestLoadReadsLegacyWorkspacePathAndSetMigratesIt(t *testing.T) {
+	home := useHome(t)
+	path := filepath.Join(home, filepath.FromSlash(configFile))
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"WORKSPACE_PATH":"/legacy/work"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg, err := Load()
+	if err != nil || cfg.WorkspacePath != "/legacy/work" {
+		t.Fatalf("Load() = (%#v, %v), want legacy path", cfg, err)
+	}
+	value, err := Get(WorkspacePath)
+	if err != nil || value != "/legacy/work" {
+		t.Fatalf("Get(workspacePath) = (%q, %v), want legacy value", value, err)
+	}
+	if err := Set(WorkspacePath, "/new/work"); err != nil {
+		t.Fatalf("Set(workspacePath) = %v", err)
+	}
+	content, err := os.ReadFile(path)
+	if err != nil || !strings.Contains(string(content), `"workspacePath"`) || strings.Contains(string(content), `"WORKSPACE_PATH"`) {
+		t.Fatalf("migrated config = %s, err = %v; want canonical key only", content, err)
+	}
+}
+
+func TestLoadAcceptsMatchingCanonicalAndLegacyWorkspacePaths(t *testing.T) {
+	for _, body := range []string{
+		`{"workspacePath":"/work","WORKSPACE_PATH":"/work"}`,
+		`{"workspacePath":"/work","WORKSPACE_PATH":"\/work"}`,
+	} {
+		t.Run(body, func(t *testing.T) {
+			home := useHome(t)
+			path := filepath.Join(home, filepath.FromSlash(configFile))
+			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err := Load()
+			if err != nil || cfg.WorkspacePath != "/work" {
+				t.Fatalf("Load() = (%#v, %v), want matching canonical value", cfg, err)
+			}
+		})
+	}
+}
+
+func TestLoadRejectsConflictingCanonicalAndLegacyWorkspacePaths(t *testing.T) {
+	home := useHome(t)
+	path := filepath.Join(home, filepath.FromSlash(configFile))
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(`{"workspacePath":"/new","WORKSPACE_PATH":"/old"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Load()
+	if err == nil || !strings.Contains(err.Error(), path) || !strings.Contains(err.Error(), "conflicting") {
+		t.Fatalf("Load() error = %v, want contextual conflict error", err)
+	}
+}
+
 func TestLoadRejectsInvalidConfig(t *testing.T) {
 	invalidConfigs := []struct {
 		name string
@@ -81,9 +145,14 @@ func TestLoadRejectsInvalidConfig(t *testing.T) {
 		{name: "null object", body: `null`},
 		{name: "non-string value", body: `{"workspacePath":42}`},
 		{name: "null value", body: `{"workspacePath":null}`},
+		{name: "empty value", body: `{"workspacePath":""}`},
+		{name: "blank value", body: `{"workspacePath":"  "}`},
+		{name: "legacy non-string value", body: `{"WORKSPACE_PATH":42}`},
+		{name: "legacy null value", body: `{"WORKSPACE_PATH":null}`},
+		{name: "legacy empty value", body: `{"WORKSPACE_PATH":""}`},
+		{name: "legacy blank value", body: `{"WORKSPACE_PATH":"  "}`},
 		{name: "unknown variable", body: `{"EDITOR":"vim"}`},
-		{name: "legacy workspace key", body: `{"WORKSPACE_PATH":"/work"}`},
-		{name: "empty value", body: `{"workspacePath":"  "}`},
+		{name: "unknown similarly named variable", body: `{"WORKSPACE_PATH_EXTRA":"/work"}`},
 		{name: "malformed JSON", body: `{`},
 	}
 
@@ -115,6 +184,9 @@ func TestSetRejectsInvalidInput(t *testing.T) {
 	if err := Set("workspace_path", "/other"); err == nil {
 		t.Fatal("Set() with lowercase name succeeded")
 	}
+	if err := Set(legacyWorkspacePath, "/other"); err == nil || !strings.Contains(err.Error(), WorkspacePath) {
+		t.Fatalf("Set(legacy key) error = %v, want canonical spelling guidance", err)
+	}
 	if err := Set("workspacePath", " \t"); err == nil {
 		t.Fatal("Set() with empty value succeeded")
 	}
@@ -125,27 +197,33 @@ func TestSetRejectsInvalidInput(t *testing.T) {
 	}
 }
 
-func TestSetDoesNotOverwriteMalformedConfig(t *testing.T) {
-	home := useHome(t)
-	path := filepath.Join(home, filepath.FromSlash(configFile))
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		t.Fatalf("create config directory: %v", err)
-	}
-	original := []byte("{broken")
-	if err := os.WriteFile(path, original, 0600); err != nil {
-		t.Fatalf("write malformed config: %v", err)
-	}
+func TestSetDoesNotOverwriteInvalidConfig(t *testing.T) {
+	for _, original := range [][]byte{
+		[]byte("{broken"),
+		[]byte(`{"workspacePath":"/new","WORKSPACE_PATH":"/old"}`),
+		[]byte(`{"WORKSPACE_PATH":""}`),
+	} {
+		t.Run(string(original), func(t *testing.T) {
+			home := useHome(t)
+			path := filepath.Join(home, filepath.FromSlash(configFile))
+			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+				t.Fatalf("create config directory: %v", err)
+			}
+			if err := os.WriteFile(path, original, 0600); err != nil {
+				t.Fatalf("write invalid config: %v", err)
+			}
 
-	err := Set("workspacePath", "/work")
-	if err == nil {
-		t.Fatal("Set() with malformed existing config succeeded")
-	}
-	after, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read config after Set(): %v", err)
-	}
-	if string(after) != string(original) {
-		t.Fatalf("config after failed Set() = %q, want original %q", after, original)
+			if err := Set("workspacePath", "/work"); err == nil {
+				t.Fatal("Set() with invalid existing config succeeded")
+			}
+			after, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("read config after Set(): %v", err)
+			}
+			if string(after) != string(original) {
+				t.Fatalf("config after failed Set() = %q, want original %q", after, original)
+			}
+		})
 	}
 }
 

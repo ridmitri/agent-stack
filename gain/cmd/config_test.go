@@ -93,7 +93,7 @@ func TestConfigGetReportsMissingKeyAndMalformedConfig(t *testing.T) {
 					t.Fatal(err)
 				}
 			},
-			wantError: "parse Gain config",
+			wantError: "validate Gain config",
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {

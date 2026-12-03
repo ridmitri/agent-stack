@@ -95,8 +95,8 @@ func TestListTasksUsesPersistedWorkspaceAndIgnoresEnvironment(t *testing.T) {
 	t.Setenv("WORKSPACE_PATH", environmentWorkspace)
 
 	got, err = ListTasks("")
-	if err == nil || !strings.Contains(err.Error(), "run gain config set workspacePath <path>") {
-		t.Fatalf("ListTasks() with environment workspace error = %v, want configured workspace selection", err)
+	if err != nil {
+		t.Fatalf("ListTasks() with configured workspace and environment value: %v", err)
 	}
 	assertPaths(t, got, persistedTask)
 }
