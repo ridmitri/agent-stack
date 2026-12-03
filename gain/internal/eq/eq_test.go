@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gain/internal/config"
 )
 
 func evalPath(t *testing.T, p string) string {
@@ -65,6 +67,36 @@ func TestListTasksFallsBackToHomeWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertPaths(t, got, wantTask)
+}
+
+func TestListTasksUsesEnvironmentBeforePersistedWorkspace(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("WORKSPACE_PATH", "")
+
+	persistedWorkspace := evalPath(t, filepath.Join(t.TempDir(), "persisted"))
+	makeRepository(t, persistedWorkspace, false)
+	persistedTask := makeTask(t, persistedWorkspace, "persisted")
+	if err := config.Set("WORKSPACE_PATH", persistedWorkspace); err != nil {
+		t.Fatalf("set persisted workspace: %v", err)
+	}
+
+	got, err := ListTasks("")
+	if err != nil {
+		t.Fatalf("ListTasks() with persisted workspace: %v", err)
+	}
+	assertPaths(t, got, persistedTask)
+
+	environmentWorkspace := evalPath(t, filepath.Join(t.TempDir(), "environment"))
+	makeRepository(t, environmentWorkspace, false)
+	environmentTask := makeTask(t, environmentWorkspace, "environment")
+	t.Setenv("WORKSPACE_PATH", environmentWorkspace)
+
+	got, err = ListTasks("")
+	if err != nil {
+		t.Fatalf("ListTasks() with environment workspace: %v", err)
+	}
+	assertPaths(t, got, environmentTask)
 }
 
 func TestListTasksDiscoversRepositoriesAndFiltersTasks(t *testing.T) {

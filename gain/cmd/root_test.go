@@ -18,8 +18,8 @@ func TestRootCommandIsHelpFirstGainCommand(t *testing.T) {
 	}
 }
 
-func TestRootRegistersFrontmatterAndEQDirectlyAndNoInheritedCommands(t *testing.T) {
-	for _, name := range []string{"frontmatter", "eq"} {
+func TestRootRegistersCommandsDirectlyAndNoInheritedCommands(t *testing.T) {
+	for _, name := range []string{"frontmatter", "eq", "config"} {
 		command, _, err := RootCmd.Find([]string{name})
 		if err != nil {
 			t.Fatalf("find %s command: %v", name, err)
@@ -39,7 +39,7 @@ func TestRootRegistersFrontmatterAndEQDirectlyAndNoInheritedCommands(t *testing.
 		}
 	}
 	for _, command := range RootCmd.Commands() {
-		if command.Name() != "frontmatter" && command.Name() != "eq" && command.Name() != "help" {
+		if command.Name() != "frontmatter" && command.Name() != "eq" && command.Name() != "config" && command.Name() != "help" {
 			t.Errorf("unexpected top-level command %q", command.Name())
 		}
 	}

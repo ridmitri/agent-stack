@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"gain/internal/config"
 )
 
 var discoveryExclusions = map[string]struct{}{
@@ -25,7 +27,8 @@ var taskExclusions = map[string]struct{}{
 
 // ListTasks returns the absolute task-directory paths found under root, ordered
 // by newest eligible file modification time, newest first. If root is empty,
-// the workspace is selected from WORKSPACE_PATH and then ~/work.
+// the workspace is selected from WORKSPACE_PATH, the global Gain config, and
+// then ~/work.
 func ListTasks(root string) ([]string, error) {
 	workspace, err := resolveWorkspace(root)
 	if err != nil {
@@ -66,7 +69,13 @@ type rankedTask struct {
 
 func resolveWorkspace(root string) (string, error) {
 	if root == "" {
-		root = os.Getenv("WORKSPACE_PATH")
+		configuredRoot, found, err := config.Lookup("WORKSPACE_PATH")
+		if err != nil {
+			return "", fmt.Errorf("resolve workspace from WORKSPACE_PATH: %w", err)
+		}
+		if found {
+			root = configuredRoot
+		}
 	}
 	if root == "" {
 		home, err := os.UserHomeDir()

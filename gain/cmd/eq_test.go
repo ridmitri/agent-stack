@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gain/internal/config"
 )
 
 func evalPath(t *testing.T, p string) string {
@@ -105,6 +107,117 @@ func TestEQCommandSelectsWorkspaceByArgumentEnvironmentAndHome(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestEQCommandUsesPersistedWorkspaceBetweenEnvironmentAndHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("WORKSPACE_PATH", "")
+
+	persistedWorkspace := evalPath(t, t.TempDir())
+	persistedTask := makeEQTask(t, persistedWorkspace, "persisted", false)
+	if err := config.Set("WORKSPACE_PATH", persistedWorkspace); err != nil {
+		t.Fatalf("set persisted workspace: %v", err)
+	}
+
+	var stdout bytes.Buffer
+	if err := executeEQ(&stdout, io.Discard, []string{"eq"}); err != nil {
+		t.Fatalf("execute eq with persisted workspace: %v", err)
+	}
+	want := filepath.Join(persistedTask, ".meta.persisted.yml") + "\n"
+	if stdout.String() != want {
+		t.Fatalf("persisted workspace stdout = %q, want %q", stdout.String(), want)
+	}
+
+	environmentWorkspace := evalPath(t, t.TempDir())
+	environmentTask := makeEQTask(t, environmentWorkspace, "environment", false)
+	t.Setenv("WORKSPACE_PATH", environmentWorkspace)
+	stdout.Reset()
+	if err := executeEQ(&stdout, io.Discard, []string{"eq"}); err != nil {
+		t.Fatalf("execute eq with environment workspace: %v", err)
+	}
+	want = filepath.Join(environmentTask, ".meta.environment.yml") + "\n"
+	if stdout.String() != want {
+		t.Fatalf("environment workspace stdout = %q, want %q", stdout.String(), want)
+	}
+}
+
+func TestEQCommandBypassesMalformedConfigForHigherPrecedenceSources(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	configPath := filepath.Join(home, ".config", "gain", "config.json")
+	if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(configPath, []byte("not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	environmentWorkspace := evalPath(t, t.TempDir())
+	environmentTask := makeEQTask(t, environmentWorkspace, "environment", false)
+	t.Setenv("WORKSPACE_PATH", environmentWorkspace)
+	var stdout bytes.Buffer
+	if err := executeEQ(&stdout, io.Discard, []string{"eq"}); err != nil {
+		t.Fatalf("execute eq with environment overriding malformed config: %v", err)
+	}
+	want := filepath.Join(environmentTask, ".meta.environment.yml") + "\n"
+	if stdout.String() != want {
+		t.Fatalf("environment stdout = %q, want %q", stdout.String(), want)
+	}
+
+	explicitWorkspace := evalPath(t, t.TempDir())
+	explicitTask := makeEQTask(t, explicitWorkspace, "explicit", false)
+	stdout.Reset()
+	if err := executeEQ(&stdout, io.Discard, []string{"eq", explicitWorkspace}); err != nil {
+		t.Fatalf("execute eq with explicit argument overriding malformed config: %v", err)
+	}
+	want = filepath.Join(explicitTask, ".meta.explicit.yml") + "\n"
+	if stdout.String() != want {
+		t.Fatalf("explicit stdout = %q, want %q", stdout.String(), want)
+	}
+}
+
+func TestEQCommandReportsConfigAndPersistedWorkspaceErrorsBeforeOutput(t *testing.T) {
+	t.Run("malformed config", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		t.Setenv("WORKSPACE_PATH", "")
+		configPath := filepath.Join(home, ".config", "gain", "config.json")
+		if err := os.MkdirAll(filepath.Dir(configPath), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(configPath, []byte("not json"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		var stdout bytes.Buffer
+		err := executeEQ(&stdout, io.Discard, []string{"eq"})
+		if err == nil || !strings.Contains(err.Error(), configPath) {
+			t.Fatalf("execute eq error = %v, want malformed config path %q", err, configPath)
+		}
+		if stdout.Len() != 0 {
+			t.Errorf("stdout = %q, want empty", stdout.String())
+		}
+	})
+
+	t.Run("invalid persisted directory", func(t *testing.T) {
+		home := t.TempDir()
+		t.Setenv("HOME", home)
+		t.Setenv("WORKSPACE_PATH", "")
+		missingWorkspace := filepath.Join(t.TempDir(), "missing")
+		if err := config.Set("WORKSPACE_PATH", missingWorkspace); err != nil {
+			t.Fatalf("set persisted workspace: %v", err)
+		}
+
+		var stdout bytes.Buffer
+		err := executeEQ(&stdout, io.Discard, []string{"eq"})
+		if err == nil || !strings.Contains(err.Error(), missingWorkspace) {
+			t.Fatalf("execute eq error = %v, want persisted path %q", err, missingWorkspace)
+		}
+		if stdout.Len() != 0 {
+			t.Errorf("stdout = %q, want empty", stdout.String())
+		}
+	})
 }
 
 func TestEQCommandEmptyResultsWriteNothing(t *testing.T) {
