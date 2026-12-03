@@ -60,6 +60,7 @@ func parseMapping(block []byte) (map[string]any, error) {
 
 	var document yaml.Node
 	if err := yaml.Unmarshal(block, &document); err != nil {
+		// Keep the YAML decoder error available to callers when adding context.
 		return nil, fmt.Errorf("decode YAML frontmatter: %w", err)
 	}
 	if len(document.Content) == 0 || document.Content[0].Kind != yaml.MappingNode {
