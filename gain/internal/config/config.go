@@ -17,8 +17,6 @@ const configFile = ".config/gain/config.json"
 // WorkspacePath is the persisted key for the workspace root used by eq.
 const WorkspacePath = "workspacePath"
 
-const legacyWorkspacePath = "WORKSPACE_PATH"
-
 // ErrVariableNotFound reports that a supported variable has no configured value.
 var ErrVariableNotFound = errors.New("config variable not set")
 
@@ -65,14 +63,12 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("read Gain config %q: %w", path, err)
 	}
 
-	var cfg Config
+	var fileConfig struct {
+		WorkspacePath json.RawMessage `json:"workspacePath"`
+	}
 	trimmed := bytes.TrimSpace(content)
 	if len(trimmed) == 0 || trimmed[0] != '{' {
 		return Config{}, fmt.Errorf("validate Gain config %q: expected a JSON object", path)
-	}
-	var fileConfig struct {
-		WorkspacePath       json.RawMessage `json:"workspacePath"`
-		LegacyWorkspacePath json.RawMessage `json:"WORKSPACE_PATH"`
 	}
 	decoder := json.NewDecoder(bytes.NewReader(content))
 	decoder.DisallowUnknownFields()
@@ -85,28 +81,13 @@ func Load() (Config, error) {
 		}
 		return Config{}, fmt.Errorf("parse Gain config %q: %w", path, err)
 	}
-	if len(fileConfig.WorkspacePath) > 0 && len(fileConfig.LegacyWorkspacePath) > 0 {
-		var canonical, legacy string
-		if err := json.Unmarshal(fileConfig.WorkspacePath, &canonical); err != nil {
-			return Config{}, fmt.Errorf("validate Gain config %q: %s must be a string: %w", path, WorkspacePath, err)
-		}
-		if err := json.Unmarshal(fileConfig.LegacyWorkspacePath, &legacy); err != nil {
-			return Config{}, fmt.Errorf("validate Gain config %q: %s must be a string: %w", path, legacyWorkspacePath, err)
-		}
-		if canonical != legacy {
-			return Config{}, fmt.Errorf("validate Gain config %q: conflicting %s and legacy %s values", path, WorkspacePath, legacyWorkspacePath)
-		}
-	}
-	valueJSON := fileConfig.WorkspacePath
-	if len(valueJSON) == 0 {
-		valueJSON = fileConfig.LegacyWorkspacePath
-	}
-	if len(valueJSON) > 0 {
-		value := bytes.TrimSpace(valueJSON)
+	var cfg Config
+	if len(fileConfig.WorkspacePath) > 0 {
+		value := bytes.TrimSpace(fileConfig.WorkspacePath)
 		if bytes.Equal(value, []byte("null")) {
 			return Config{}, fmt.Errorf("validate Gain config %q: %s must be a string", path, WorkspacePath)
 		}
-		if err := json.Unmarshal(valueJSON, &cfg.WorkspacePath); err != nil {
+		if err := json.Unmarshal(fileConfig.WorkspacePath, &cfg.WorkspacePath); err != nil {
 			return Config{}, fmt.Errorf("validate Gain config %q: %s must be a string: %w", path, WorkspacePath, err)
 		}
 	}
@@ -216,9 +197,6 @@ func definition(name string) (VariableDefinition, error) {
 		if candidate.Name == name {
 			return candidate, nil
 		}
-	}
-	if name == legacyWorkspacePath {
-		return VariableDefinition{}, fmt.Errorf("unknown Gain config variable %q; use %s", name, WorkspacePath)
 	}
 	return VariableDefinition{}, fmt.Errorf("unknown Gain config variable %q", name)
 }

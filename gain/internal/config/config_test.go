@@ -72,43 +72,6 @@ func TestRequireWorkspacePathReportsActionableMissingSetting(t *testing.T) {
 	}
 }
 
-func TestLoadReadsLegacyWorkspacePathAndSetMigratesIt(t *testing.T) {
-	home := useHome(t)
-	configFile := filepath.Join(home, filepath.FromSlash(configFile))
-	if err := os.MkdirAll(filepath.Dir(configFile), 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(configFile, []byte(`{"WORKSPACE_PATH":"/legacy/work"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	cfg, err := Load()
-	if err != nil || cfg.WorkspacePath != "/legacy/work" {
-		t.Fatalf("Load() = (%#v, %v), want legacy path", cfg, err)
-	}
-	if err := Set("workspacePath", "/new/work"); err != nil {
-		t.Fatal(err)
-	}
-	content, err := os.ReadFile(configFile)
-	if err != nil || !strings.Contains(string(content), `"workspacePath"`) || strings.Contains(string(content), `"WORKSPACE_PATH"`) {
-		t.Fatalf("migrated config = %s, err = %v", content, err)
-	}
-}
-
-func TestLoadRejectsConflictingWorkspaceKeys(t *testing.T) {
-	home := useHome(t)
-	path := filepath.Join(home, filepath.FromSlash(configFile))
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(`{"workspacePath":"/new","WORKSPACE_PATH":"/old"}`), 0600); err != nil {
-		t.Fatal(err)
-	}
-	_, err := Load()
-	if err == nil || !strings.Contains(err.Error(), "conflicting") {
-		t.Fatalf("Load() error = %v, want conflicting key error", err)
-	}
-}
-
 func TestLoadRejectsInvalidConfig(t *testing.T) {
 	invalidConfigs := []struct {
 		name string
@@ -119,6 +82,7 @@ func TestLoadRejectsInvalidConfig(t *testing.T) {
 		{name: "non-string value", body: `{"workspacePath":42}`},
 		{name: "null value", body: `{"workspacePath":null}`},
 		{name: "unknown variable", body: `{"EDITOR":"vim"}`},
+		{name: "legacy workspace key", body: `{"WORKSPACE_PATH":"/work"}`},
 		{name: "empty value", body: `{"workspacePath":"  "}`},
 		{name: "malformed JSON", body: `{`},
 	}
