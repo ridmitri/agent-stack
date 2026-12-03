@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"sort"
 
@@ -27,8 +26,7 @@ var taskExclusions = map[string]struct{}{
 
 // ListTasks returns the absolute task-directory paths found under root, ordered
 // by newest eligible file modification time, newest first. If root is empty,
-// the workspace is selected from WORKSPACE_PATH, the global Gain config, and
-// then ~/work.
+// the configured Gain workspacePath is required.
 func ListTasks(root string) ([]string, error) {
 	workspace, err := resolveWorkspace(root)
 	if err != nil {
@@ -69,20 +67,14 @@ type rankedTask struct {
 
 func resolveWorkspace(root string) (string, error) {
 	if root == "" {
-		configuredRoot, found, err := config.Lookup("WORKSPACE_PATH")
+		cfg, err := config.Load()
 		if err != nil {
-			return "", fmt.Errorf("resolve workspace from WORKSPACE_PATH: %w", err)
+			return "", fmt.Errorf("resolve workspace from config: %w", err)
 		}
-		if found {
-			root = configuredRoot
-		}
-	}
-	if root == "" {
-		home, err := os.UserHomeDir()
+		root, err = cfg.RequireWorkspacePath()
 		if err != nil {
-			return "", fmt.Errorf("resolve default workspace home: %w", err)
+			return "", err
 		}
-		root = filepath.Join(home, "work")
 	}
 
 	absolute, err := filepath.Abs(root)

@@ -16,7 +16,7 @@ func TestConfigSetAndGetPersistedVariable(t *testing.T) {
 	t.Setenv("HOME", home)
 
 	var stdout, stderr bytes.Buffer
-	if err := executeConfig(&stdout, &stderr, []string{"config", "set", "WORKSPACE_PATH", "/Users/example/work"}); err != nil {
+	if err := executeConfig(&stdout, &stderr, []string{"config", "set", "workspacePath", "/Users/example/work"}); err != nil {
 		t.Fatalf("execute config set: %v (stderr: %s)", err, stderr.String())
 	}
 	if stdout.Len() != 0 {
@@ -32,12 +32,12 @@ func TestConfigSetAndGetPersistedVariable(t *testing.T) {
 	if err := json.Unmarshal(content, &values); err != nil {
 		t.Fatalf("parse config file: %v", err)
 	}
-	if values["WORKSPACE_PATH"] != "/Users/example/work" {
-		t.Fatalf("config WORKSPACE_PATH = %q", values["WORKSPACE_PATH"])
+	if values["workspacePath"] != "/Users/example/work" {
+		t.Fatalf("config workspacePath = %q", values["workspacePath"])
 	}
 
 	stdout.Reset()
-	if err := executeConfig(&stdout, &stderr, []string{"config", "get", "WORKSPACE_PATH"}); err != nil {
+	if err := executeConfig(&stdout, &stderr, []string{"config", "get", "workspacePath"}); err != nil {
 		t.Fatalf("execute config get: %v (stderr: %s)", err, stderr.String())
 	}
 	if stdout.String() != "/Users/example/work\n" {
@@ -53,9 +53,9 @@ func TestConfigCommandsRejectInvalidArgumentsWithoutWriting(t *testing.T) {
 	t.Setenv("HOME", home)
 	for _, args := range [][]string{
 		{"config", "set"},
-		{"config", "set", "WORKSPACE_PATH", "/work", "extra"},
+		{"config", "set", "workspacePath", "/work", "extra"},
 		{"config", "get"},
-		{"config", "get", "WORKSPACE_PATH", "extra"},
+		{"config", "get", "workspacePath", "extra"},
 	} {
 		var stdout bytes.Buffer
 		if err := executeConfig(&stdout, io.Discard, args); err == nil {
@@ -80,7 +80,7 @@ func TestConfigGetReportsMissingKeyAndMalformedConfig(t *testing.T) {
 	}{
 		{
 			name:      "missing key",
-			wantError: "config variable not found: WORKSPACE_PATH",
+			wantError: "config variable not set: workspacePath; run gain config set workspacePath <path>",
 		},
 		{
 			name: "malformed file",
@@ -101,7 +101,7 @@ func TestConfigGetReportsMissingKeyAndMalformedConfig(t *testing.T) {
 				test.prepare(t)
 			}
 			var stdout bytes.Buffer
-			err := executeConfig(&stdout, io.Discard, []string{"config", "get", "WORKSPACE_PATH"})
+			err := executeConfig(&stdout, io.Discard, []string{"config", "get", "workspacePath"})
 			if err == nil || !strings.Contains(err.Error(), test.wantError) {
 				t.Fatalf("execute config get error = %v, want %q", err, test.wantError)
 			}
@@ -114,7 +114,7 @@ func TestConfigGetReportsMissingKeyAndMalformedConfig(t *testing.T) {
 
 func TestConfigGetPropagatesOutputAndShortWriteErrors(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	if err := executeConfig(io.Discard, io.Discard, []string{"config", "set", "WORKSPACE_PATH", "/work"}); err != nil {
+	if err := executeConfig(io.Discard, io.Discard, []string{"config", "set", "workspacePath", "/work"}); err != nil {
 		t.Fatalf("seed config: %v", err)
 	}
 	writeErr := errors.New("output unavailable")
@@ -127,7 +127,7 @@ func TestConfigGetPropagatesOutputAndShortWriteErrors(t *testing.T) {
 		{name: "short write", writer: shortWriter{}, want: io.ErrShortWrite},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			if err := executeConfig(test.writer, io.Discard, []string{"config", "get", "WORKSPACE_PATH"}); !errors.Is(err, test.want) {
+			if err := executeConfig(test.writer, io.Discard, []string{"config", "get", "workspacePath"}); !errors.Is(err, test.want) {
 				t.Fatalf("execute config get error = %v, want %v", err, test.want)
 			}
 		})

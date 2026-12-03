@@ -64,39 +64,39 @@ bin/gain --help
 bin/gain eq
 bin/gain eq /path/to/workspace
 bin/gain frontmatter path/to/document.md
-bin/gain config set WORKSPACE_PATH /path/to/workspace
-bin/gain config get WORKSPACE_PATH
+bin/gain config set workspacePath /path/to/workspace
+bin/gain config get workspacePath
 ```
 
 ### `config set KEY VALUE` and `config get KEY`
 
-Global Gain variables are stored as a JSON object in
-`~/.config/gain/config.json`. Variable names use uppercase environment-variable
-syntax, such as `WORKSPACE_PATH`. `config set` writes or replaces one persisted
-value while preserving other entries; it does not print on success. `config
-get` prints the persisted value followed by a newline, so it can be used in
-shell substitutions. It reads the stored value directly and does not resolve
-the process environment.
+Gain application settings are stored as a JSON object in
+`~/.config/gain/config.json`. The typed schema currently declares
+`workspacePath` as a `string`. Commands take settings from explicit parameters
+or this file; global Unix environment variables are not setting sources.
+`config set` writes or replaces the value and is quiet on success. `config get`
+prints the persisted value followed by a newline.
 
 ```sh
-bin/gain config set WORKSPACE_PATH /Users/example/work
-bin/gain config get WORKSPACE_PATH
+bin/gain config set workspacePath /Users/example/work
+bin/gain config get workspacePath
 ```
 
-Commands report invalid names or values, missing keys, malformed configuration,
-and filesystem failures as errors. A missing config file is treated as an empty
-configuration. If the file exists but is invalid, Gain reports the problem and
-leaves it unchanged.
+The canonical JSON shape is `{"workspacePath":"/Users/example/work"}`. A
+persisted legacy `WORKSPACE_PATH` key remains readable and is rewritten using
+the canonical key on the next successful set. Unknown settings, wrong JSON
+types, empty values, malformed files, and filesystem failures are reported
+without replacing invalid configuration. A missing required setting produces
+an actionable error such as `run gain config set workspacePath <path>`.
 
 ### `eq [workspace-root]`
 
 `eq` lists active task directories across a workspace, newest activity first.
-With no argument, it uses a nonempty `WORKSPACE_PATH` process environment
-variable, then the persisted value from `gain config set WORKSPACE_PATH ...`,
-then `~/work`. A supplied workspace root takes precedence over both configured
-sources. The selected root must be an accessible directory. It is resolved to
-its physical absolute path, so paths printed for a workspace chosen through a
-symlink use the physical path.
+An explicit workspace root takes precedence. Without one, `eq` requires the
+persisted `workspacePath` setting. It does not consult the `WORKSPACE_PATH`
+process environment variable or default to `~/work`. The selected root must be
+an accessible directory and is resolved to its physical absolute path, so
+paths printed for a workspace chosen through a symlink use the physical path.
 
 For each active task, `eq` prints the expected metadata-file path
 `.meta.<task-name>.yml` inside the task directory, one absolute path per line.
@@ -122,9 +122,10 @@ ascending absolute task path using bytewise ordering. If a task has no eligible
 regular files, its directory modification time determines its position.
 
 An invalid or inaccessible workspace and filesystem inspection failures are
-reported on standard error and exit unsuccessfully. If `eq` needs the persisted
-`WORKSPACE_PATH`, malformed config also fails before any task paths are printed;
-an explicit argument or nonempty process variable bypasses config loading.
+reported on standard error and exit unsuccessfully. When `eq` needs
+`workspacePath`, malformed config fails before any task paths are printed; an
+explicit argument bypasses config loading. Missing configuration reports the
+`gain config set workspacePath <path>` command.
 More than one positional argument prints usage to standard error and exits with
 status 2; other command failures use status 1. This native Gain command does
 not install or replace any existing shell function or wrapper.

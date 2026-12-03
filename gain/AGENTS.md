@@ -24,6 +24,13 @@ Build outputs are written under `bin/`.
 - `main.go` is the `gain` executable entry point.
 - The Go module is local to this repository and uses the module path `gain`.
 
+## Configuration design
+
+- Declare every Gain application setting in the typed config schema with its explicit type; do not use an open-ended string map or infer types from serialized values.
+- Read application settings only from explicit command parameters or Gain config. Do not read global Unix environment variables, including `WORKSPACE_PATH`, as setting values or fallback sources.
+- When a required setting is missing, return a console error that names the setting and suggests the applicable command, such as `gain config set workspacePath <path>`.
+- Operating-system mechanisms used only to locate the user's standard config directory are platform plumbing, not Gain application settings.
+
 ## Guardrails
 
 Do not add tests to `main.go`
