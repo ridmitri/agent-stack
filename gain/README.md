@@ -66,6 +66,8 @@ bin/gain eq /path/to/workspace
 bin/gain frontmatter path/to/document.md
 bin/gain config set workspacePath /path/to/workspace
 bin/gain config get workspacePath
+bin/gain config set gitWorktreesPath /Users/example/work/.worktrees
+bin/gain config get gitWorktreesPath
 ```
 
 ### `config set KEY VALUE` and `config get KEY`
@@ -80,14 +82,14 @@ prints the persisted value followed by a newline.
 ```sh
 bin/gain config set workspacePath /Users/example/work
 bin/gain config get workspacePath
+bin/gain config set gitWorktreesPath /Users/example/work/.worktrees
+bin/gain config get gitWorktreesPath
 ```
 
-The canonical JSON shape is `{"workspacePath":"/Users/example/work"}`.
-Existing files with the legacy `WORKSPACE_PATH` key remain readable through
-`workspacePath`. If both keys are present, their decoded values must match;
-conflicting values are rejected with a contextual validation error. A
-successful `config set workspacePath ...` writes only the canonical key,
-migrating a compatible legacy file.
+The supported string settings are `workspacePath` and `gitWorktreesPath`.
+Both are persisted in the JSON file and can be set independently.
+The former `WORKSPACE_PATH` JSON key is unsupported and must be replaced with
+`workspacePath` before the file can be loaded.
 
 Every present setting must be a nonempty JSON string. Empty or whitespace-only
 strings, `null`, wrong JSON types, unknown settings, malformed files, and

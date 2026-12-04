@@ -17,36 +17,17 @@ const configFile = ".config/gain/config.json"
 // WorkspacePath is the persisted key for the workspace root used by eq.
 const WorkspacePath = "workspacePath"
 
-const legacyWorkspacePath = "WORKSPACE_PATH"
+// GitWorktreesPath is the persisted key for the Git worktrees directory.
+const GitWorktreesPath = "gitWorktreesPath"
 
 // ErrVariableNotFound reports that a supported variable has no configured value.
 var ErrVariableNotFound = errors.New("config variable not set")
 
-// ValueType identifies the value type accepted by a configuration variable.
-type ValueType string
-
-// StringType identifies configuration values stored as JSON strings.
-const StringType ValueType = "string"
-
-// VariableDefinition describes one supported configuration variable.
-type VariableDefinition struct {
-	Name string
-	Type ValueType
-}
-
-var variableDefinitions = []VariableDefinition{
-	{Name: WorkspacePath, Type: StringType},
-}
-
 // Config contains the configuration variables supported by Gain and their Go
 // types. JSON decoding rejects keys and values that do not match this schema.
 type Config struct {
-	WorkspacePath string `json:"workspacePath,omitempty"`
-}
-
-// Variables returns the supported variable names and types.
-func Variables() []VariableDefinition {
-	return append([]VariableDefinition(nil), variableDefinitions...)
+	WorkspacePath    string `json:"workspacePath,omitempty"`
+	GitWorktreesPath string `json:"gitWorktreesPath,omitempty"`
 }
 
 // Load reads and validates the typed configuration. A missing file is an
@@ -66,8 +47,8 @@ func Load() (Config, error) {
 	}
 
 	var fileConfig struct {
-		WorkspacePath       json.RawMessage `json:"workspacePath"`
-		LegacyWorkspacePath json.RawMessage `json:"WORKSPACE_PATH"`
+		WorkspacePath    json.RawMessage `json:"workspacePath"`
+		GitWorktreesPath json.RawMessage `json:"gitWorktreesPath"`
 	}
 	trimmed := bytes.TrimSpace(content)
 	if len(trimmed) == 0 || trimmed[0] != '{' {
@@ -84,31 +65,27 @@ func Load() (Config, error) {
 		}
 		return Config{}, fmt.Errorf("parse Gain config %q: %w", path, err)
 	}
-	var canonical, legacy string
-	canonicalSet := len(fileConfig.WorkspacePath) > 0
-	legacySet := len(fileConfig.LegacyWorkspacePath) > 0
-	if canonicalSet {
-		canonical, err = decodeWorkspacePath(path, WorkspacePath, fileConfig.WorkspacePath)
+	var cfg Config
+	for _, field := range []struct {
+		name  string
+		value json.RawMessage
+	}{
+		{WorkspacePath, fileConfig.WorkspacePath},
+		{GitWorktreesPath, fileConfig.GitWorktreesPath},
+	} {
+		if len(field.value) == 0 {
+			continue
+		}
+		value, err := decodePath(path, field.name, field.value)
 		if err != nil {
 			return Config{}, err
 		}
+		cfg.set(field.name, value)
 	}
-	if legacySet {
-		legacy, err = decodeWorkspacePath(path, legacyWorkspacePath, fileConfig.LegacyWorkspacePath)
-		if err != nil {
-			return Config{}, err
-		}
-	}
-	if canonicalSet && legacySet && canonical != legacy {
-		return Config{}, fmt.Errorf("validate Gain config %q: conflicting %s and legacy %s values", path, WorkspacePath, legacyWorkspacePath)
-	}
-	if !canonicalSet {
-		canonical = legacy
-	}
-	return Config{WorkspacePath: canonical}, nil
+	return cfg, nil
 }
 
-func decodeWorkspacePath(path, name string, value json.RawMessage) (string, error) {
+func decodePath(path, name string, value json.RawMessage) (string, error) {
 	if bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
 		return "", fmt.Errorf("validate Gain config %q: %s must be a string", path, name)
 	}
@@ -116,7 +93,7 @@ func decodeWorkspacePath(path, name string, value json.RawMessage) (string, erro
 	if err := json.Unmarshal(value, &result); err != nil {
 		return "", fmt.Errorf("validate Gain config %q: %s must be a string: %w", path, name, err)
 	}
-	if err := validateValue(VariableDefinition{Name: name, Type: StringType}, result); err != nil {
+	if err := validateValue(name, result); err != nil {
 		return "", fmt.Errorf("validate Gain config %q: %w", path, err)
 	}
 	return result, nil
@@ -124,8 +101,7 @@ func decodeWorkspacePath(path, name string, value json.RawMessage) (string, erro
 
 // Get returns a persisted value without consulting the process environment.
 func Get(name string) (string, error) {
-	definition, err := definition(name)
-	if err != nil {
+	if err := validateName(name); err != nil {
 		return "", err
 	}
 
@@ -133,7 +109,7 @@ func Get(name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	value, set := cfg.value(definition.Name)
+	value, set := cfg.value(name)
 	if !set {
 		return "", missingValueError(name)
 	}
@@ -142,11 +118,10 @@ func Get(name string) (string, error) {
 
 // Set persists one typed variable while preserving the other stored values.
 func Set(name, value string) error {
-	definition, err := definition(name)
-	if err != nil {
+	if err := validateName(name); err != nil {
 		return err
 	}
-	if err := validateValue(definition, value); err != nil {
+	if err := validateValue(name, value); err != nil {
 		return err
 	}
 
@@ -154,7 +129,7 @@ func Set(name, value string) error {
 	if err != nil {
 		return err
 	}
-	cfg.set(definition.Name, value)
+	cfg.set(name, value)
 
 	path, err := configPath()
 	if err != nil {
@@ -180,6 +155,8 @@ func (cfg Config) value(name string) (string, bool) {
 	switch name {
 	case WorkspacePath:
 		return cfg.WorkspacePath, cfg.WorkspacePath != ""
+	case GitWorktreesPath:
+		return cfg.GitWorktreesPath, cfg.GitWorktreesPath != ""
 	default:
 		return "", false
 	}
@@ -189,6 +166,8 @@ func (cfg *Config) set(name, value string) {
 	switch name {
 	case WorkspacePath:
 		cfg.WorkspacePath = value
+	case GitWorktreesPath:
+		cfg.GitWorktreesPath = value
 	}
 }
 
@@ -217,26 +196,16 @@ func save(path string, cfg Config) error {
 	return nil
 }
 
-func definition(name string) (VariableDefinition, error) {
-	for _, candidate := range variableDefinitions {
-		if candidate.Name == name {
-			return candidate, nil
-		}
+func validateName(name string) error {
+	if name != WorkspacePath && name != GitWorktreesPath {
+		return fmt.Errorf("unknown Gain config variable %q", name)
 	}
-	if name == legacyWorkspacePath {
-		return VariableDefinition{}, fmt.Errorf("unknown Gain config variable %q; use %s", name, WorkspacePath)
-	}
-	return VariableDefinition{}, fmt.Errorf("unknown Gain config variable %q", name)
+	return nil
 }
 
-func validateValue(variable VariableDefinition, value string) error {
-	switch variable.Type {
-	case StringType:
-		if strings.TrimSpace(value) == "" {
-			return fmt.Errorf("config variable %s must have a nonempty value", variable.Name)
-		}
-	default:
-		return fmt.Errorf("unsupported type %q for config variable %s", variable.Type, variable.Name)
+func validateValue(name, value string) error {
+	if strings.TrimSpace(value) == "" {
+		return fmt.Errorf("config variable %s must have a nonempty value", name)
 	}
 	return nil
 }
