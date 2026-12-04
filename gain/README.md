@@ -145,17 +145,12 @@ object to standard output. It never changes the input file. The top-level YAML
 value must be a mapping with string keys. Nested mappings, arrays, strings,
 booleans, numbers, and null values are supported when they are JSON-compatible.
 YAML dates and timestamps are returned as strings.
-For example, given `article.md`:
+For example, given `SKILL.md`:
 
 ```markdown
 ---
-title: Example
-published: true
-author:
-  name: Ada
-  links:
-    - https://example.test/ada
-tags: [notes, demo]
+name: Example
+description: Properly formatted deescriptive content
 ---
 
 The Markdown body is ignored, including any later `---` lines.
@@ -164,25 +159,11 @@ The Markdown body is ignored, including any later `---` lines.
 Run:
 
 ```sh
-bin/gain frontmatter article.md
+bin/gain frontmatter SKILL.md
 ```
 
 Output:
 
 ```json
-{"author":{"links":["https://example.test/ada"],"name":"Ada"},"published":true,"tags":["notes","demo"],"title":"Example"}
+{"name":"Example", "description": "Properly formatted deescriptive content"}
 ```
-
-The opening `---` must be the first line (an optional UTF-8 BOM is accepted).
-Standalone `---` lines delimit the block; LF and CRLF line endings are
-accepted, and the closing delimiter may be the final line at EOF. Only the
-frontmatter block is parsed; the Markdown body is ignored. Files without
-frontmatter and empty frontmatter both produce `{}`. An opened block without a
-closing delimiter, malformed YAML, a non-mapping top-level value, non-string
-mapping keys, and YAML values that cannot be represented as JSON produce an
-error and a nonzero exit status. Read and output errors also fail the command;
-diagnostics are written to standard error. Exactly one file path is required.
-
-`gain` is built from this local module; it is not installed by these build
-instructions and does not perform automatic updates or require service
-credentials.

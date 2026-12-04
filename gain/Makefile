@@ -1,6 +1,6 @@
 GO ?= go
 GOFMT ?= gofmt
-PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
+PLATFORMS :=  darwin/arm64 # linux/amd64 linux/arm64 darwin/amd64 windows/amd64
 
 .PHONY: all build binaries test vet clean check fmt-check lint modernize-check
 
