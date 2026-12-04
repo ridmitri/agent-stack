@@ -959,18 +959,19 @@ the exact resolved values):
 
 #### UX Checks
 
-UX Checks is an optional frontend verification using an available browser tool. It checks the implemented UI and fixes in-scope discrepancies before end-to-end or manual testing. If browser capability or an authorized application is unavailable, report the blocker and do not claim completion or install a tool. Keep the work bounded to the assigned task.
+UX Checks is an optional frontend verification using an available browser tool. It checks the implemented UI and fixes in-scope discrepancies. If browser capability or an authorized application is unavailable, report the blocker and do not claim completion or install a tool. 
+
+Use testing.md as a todo list.
+Run agent to verify the assertion. If the assertion fails, let agent fix the code, until the assertion pass.
 
 ```yaml
 - id: ux-checks
-  agent: engineer
+  agent: reviewer
+  kind: loop
   inputs:
     - skill task-manager/references/ux_checks.md
-	- spec.md
-	- plan.md
-  outputs: [ux_checks_plan.md]
-  on_success:
-	- add a loop record to implement the verification checklist items
+	- testing.md
+  outputs: [testing.md, testing_replay.js]
   status: todo
 ```
 
