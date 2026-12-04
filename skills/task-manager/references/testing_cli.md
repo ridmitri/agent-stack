@@ -1,108 +1,50 @@
 # Manual CLI testing guidance
 
-Use this reference for repeatable Bash test scripts that run a command-line
-program against isolated fixtures. It defines the shared setup, case, reporting,
-and cleanup conventions. API scripts should use this contract for their shell
-runner and add the request-specific guidance from `testing_api.md`.
+Use this contract for repeatable Bash scripts that test CLI programs against isolated fixtures. API scripts should also follow `testing_api.md`.
 
 ## Scope and inputs
 
-Create a runnable test script only when the task requests manual test
-preparation. Read the task specification and plan, the final implementation and
-available check or cleanup evidence, and the current behavior of the command.
-Derive expected results from current source and the task requirements. Historical
-scripts and recorded sessions can help identify useful fixtures, but do not treat
-their old assertions as current requirements without checking them.
+Create a runnable script only when the task requests manual test preparation. Read the task specification, plan, final implementation, available check and cleanup evidence, and current command behavior. Derive expectations from current source and requirements; verify historical assertions before reuse.
 
-The script prepares fixtures and reports observations; it does not change
-product source, workflow metadata, or claim that a person ran the tests. Keep
-durable test notes, scripts, and evidence in the task artifacts. Put disposable
-build outputs, temporary homes, logs, and fixture data under
-`$WORKSPACE_PATH/.agents/artifacts/` (or an explicitly configured task artifact
-directory), not in the task artifact directory.
+Scripts prepare fixtures and report observations, without changing product source or workflow metadata or claiming a person ran the tests. Keep durable notes, scripts, and evidence in the task artifacts. Store disposable builds, homes, logs, and fixtures under `$WORKSPACE_PATH/.agents/artifacts/` or an explicitly configured task artifact directory, outside the task artifacts.
 
-## Isolate the program and fixtures
+## Isolation and setup
 
-- Require the executable to be selected explicitly or provide a portable,
-  task-appropriate default. Allow an override such as `CLI_BIN`; check that the
-  selected path is executable and print it in the run summary. Do not silently
-  use whichever similarly named command happens to be on `PATH`.
-- Keep setup under the suite's fixture root. If the application stores user
-  settings, point its supported home/config override at a fresh per-case
-  directory. Confirm from source that the override controls the relevant config
-  location. If configuration cannot be isolated safely, stop and explain the
-  prerequisite rather than using or altering a real user configuration.
-- Give each case its own home, files, and output captures so cases can run in any
-  order and a failed case does not contaminate the next one. Use command-scoped
-  environment assignments where possible.
-- Quote every variable expansion that represents a path or argument. Include a
-  fixture path containing spaces in examples or test data so quoting is
-  exercised.
-- Check prerequisites before creating fixtures. If setup fails partway through,
-  report the failed step and let guarded cleanup handle only the root created by
-  this run.
+- Require an explicitly selected executable or provide a portable, task-appropriate default. Allow an override such as `CLI_BIN`, verify it is executable, and print its path in the run summary. Do not silently select a similarly named command from `PATH`.
+- Check prerequisites before creating fixtures. Report partial setup failures and let guarded cleanup remove only the root created by the run.
+- Give each case its own home, files, and output captures so cases can run independently. Use command-scoped environment assignments where possible.
+- If the application stores user settings, use its supported home/config override with a fresh per-case directory. Confirm in source that the override controls the relevant location. If configuration cannot be isolated safely, stop and explain the prerequisite.
+- Quote path and argument expansions. Include a fixture path containing spaces to exercise quoting.
 
-## Run independent cases and capture results
+## Cases and reporting
 
-Use one function per behavior, with a clear expected result. A case should
-control its inputs, run the selected executable, and assert its own exit status,
-stdout, and stderr as applicable. Capture output in files under that case's
-directory; this preserves spaces and newlines and makes a failure easy to
-inspect. Do not infer success from a command merely running.
+Use one function per behavior. Each case controls its inputs, runs the selected executable, and asserts the applicable exit status, stdout, and stderr. Capture output in files under the case directory to preserve spaces and newlines.
 
-When a command is expected to fail, capture its status using an `if` statement
-or equivalent explicit handling. Under `set -e`, do not let an expected failure
-terminate the entire suite before its error output can be checked. For a
-successful command, verify status zero and the documented output. For a failing
-command, verify nonzero status and the specific diagnostic that demonstrates the
-expected failure. On an unexpected result, print the case name, command context,
-status, and relevant stdout/stderr paths or contents to stderr.
+Explicitly capture expected failures, for example with `if`, so `set -e` does not terminate the suite before assertions. For success, verify status zero and documented output; for failure, verify nonzero status and the expected diagnostic. On unexpected results, print the case name, command context, status, and relevant output paths or contents to stderr.
 
-Run all independent cases even when one fails, count failures, and return a
-nonzero suite status if any case fails. Keep a way to select one case for a
-targeted rerun; it must use the same setup and assertions as a full run. Print
-the fixture root at the beginning and the final pass/fail count at the end.
+Run all independent cases, count failures, and return nonzero if any fail. Support selecting a single case with the same setup and assertions as a full run. Print the fixture root at the beginning and pass/fail counts at the end.
 
-## Safe teardown and reruns
+## Cleanup and reruns
 
-Create a unique fixture root with `mktemp -d` below the configured artifact
-directory. As soon as it exists, write a suite-specific ownership marker inside
-it. Install cleanup for normal exit and interruption. Cleanup must verify all of
-the following before recursive deletion:
+Create a unique fixture root with `mktemp -d` below the configured artifact directory and immediately write a suite-specific ownership marker. Install cleanup for normal exit and interruption. Before recursive deletion, verify:
 
-1. The root variable is nonempty and is not `/` or the artifact directory
-   itself.
-2. The root is in the expected artifact location and has the ownership marker
-   written by this run.
-3. The marker contents match this suite, rather than a generic filename alone.
+1. The root is nonempty and is neither `/` nor the artifact directory itself.
+2. The root is in the expected artifact location and contains the marker written by this run.
+3. The marker contents identify this suite, not merely a generic filename.
 
-If any guard fails, report the path and leave it untouched. Never run a broad
-cleanup such as deleting a guessed temporary directory or a user-supplied path.
-Support an explicit `KEEP_TEST_FIXTURES=1` option that retains the marked root
-for investigation and prints its path. This option should not disable reporting
-or change the test result.
+If a guard fails, report the path and leave it untouched. Never delete a guessed temporary directory or user-supplied path. `KEEP_TEST_FIXTURES=1` must retain the marked root and print its path without changing reporting or test status.
 
-A rerun creates a fresh root unless the user explicitly selects retained
-fixtures for inspection. Do not reuse stale setup implicitly. To inspect retained
-data, report its path and provide commands that only read or list it; a later
-cleanup must still pass the ownership checks. Handle `INT` and `TERM` by exiting
-through the same guarded cleanup path. Use Bash features available in the
-default macOS Bash 3.2; in particular, do not use `mapfile`.
+Each rerun creates a fresh root unless the user explicitly selects retained fixtures for inspection. Provide read-only commands to inspect retained data; later cleanup must pass the same ownership checks. Handle `INT` and `TERM` through guarded cleanup. Use Bash 3.2 features available on macOS; do not use `mapfile`.
 
-## Gain configuration example
+## Suite pattern
 
-This schematic shows the suite flow; it is not a copy-ready script. Keep the
-implementation-specific commands and assertions inside the case functions. A
-Gain suite can use one case for the `workspacePath` set/get round trip and
-another that expects a config containing the former `WORKSPACE_PATH` key to be
-rejected. Give each case its own home so Gain's
-`~/.config/gain/config.json` stays isolated.
+This schematic is not copy-ready. Implement the helpers and case commands and assertions.
 
 ```bash
 #!/usr/bin/env bash
 set -u
 
-CLI_BIN="${CLI_BIN:?select the Gain executable}"
+CLI_BIN="${CLI_BIN:?select the executable}"
 TEST_ROOT="$(create_marked_suite_root)" || exit 2
 
 cleanup() {
@@ -113,31 +55,47 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-test_config_round_trip() {
-  # Use an isolated home; assert successful command status and output.
+failures=0
+passed=0
+
+run_test() {
+  local name="$1"
+  # A separate process preserves errexit while the parent checks its status.
+  (set -e; "$name") &
+  local test_pid=$!
+  if wait "$test_pid"; then
+    printf 'PASS %s\n' "$name"
+    passed=$((passed + 1))
+  else
+    printf 'FAIL %s\n' "$name" >&2
+    failures=$((failures + 1))
+  fi
+}
+
+expect_failure() {
+  local expected="$1"
+  local case_dir="$2"
+  shift 2
+  if "$@" >"$case_dir/stdout" 2>"$case_dir/stderr"; then
+    return 1
+  fi
+  [ ! -s "$case_dir/stdout" ] && grep -Fq "$expected" "$case_dir/stderr"
+}
+
+test_success() {
+  # Use isolated fixtures; assert successful command status and output.
   :
 }
 
-test_reject_former_key() {
-  # Seed an isolated home with the former key; assert failure and its diagnostic.
+test_expected_failure() {
+  # Set up a case directory, then call:
+  # expect_failure "expected diagnostic" "$case_dir" "$CLI_BIN" invalid-argument
   :
 }
 
 run_selected_cases "${1:-all}" \
-  test_config_round_trip \
-  test_reject_former_key
+  test_success \
+  test_expected_failure
 ```
 
-`create_marked_suite_root` and `run_selected_cases` stand for the shared setup, case runner, and reporting pattern described above:
-prepare one owned root, install cleanup, run every case or one selected case,
-aggregate failures, and return a nonzero suite status when any case fails.
-Concrete scripts must implement those helpers, capture status and outputs, and
-quote all paths. `ARTIFACT_BASE` should point below the workspace artifact
-directory; validate the executable during preflight and mark the unique
-directory before test cases run.
-
-Current Gain behavior persists `workspacePath` and rejects unknown JSON fields,
-including `WORKSPACE_PATH`. A historical test that expected migration from that
-key records past behavior; keep it as evidence, not as the present expectation.
-If behavior changes, revise the example after checking the current implementation
-and requirements.
+Implement `create_marked_suite_root` and `run_selected_cases` to provide the setup and selection above. The latter calls `run_test` for each selected case, prints pass/fail counts, and returns nonzero if any case fails. Adapt `expect_failure` when stdout is expected or diagnostics need different assertions; report unexpected status and output locations. Point `ARTIFACT_BASE` below the workspace artifact directory, validate the executable during preflight, and mark the unique directory before running cases.

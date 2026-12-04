@@ -65,23 +65,51 @@ credential configuration.
 
 ## Request payloads
 
-Build request bodies with `jq -cn`, passing shell values through typed jq
-arguments. Use `--arg` for strings and `--argjson` for JSON numbers, booleans,
-arrays, or objects. This preserves JSON types and safely handles quotes, spaces,
-and other special characters. Never construct raw JSON by interpolating shell
-variables.
+Use readable JSON payloads for literal values. For shell values, use `jq -cn` with typed arguments: `--arg` for strings and `--argjson` for numbers, booleans, arrays, or objects. Never interpolate shell variables into raw JSON.
 
-For example, with `QUERY_TEXT` as a string, `PAGE_SIZE` as a numeric JSON
-value, and `WITH_PAGINATION` as `true` or `false`:
+For example:
 
 ```bash
-payload="$(jq -cn \
-  --arg project_id "$PROJECT_ID" \
-  --arg query "$QUERY_TEXT" \
-  --argjson page_size "$PAGE_SIZE" \
-  --argjson with_pagination "$WITH_PAGINATION" \
-  '{projectIds: [$project_id], query: $query, options: {pageSize: $page_size, page: 0, withPaginationInfo: $with_pagination}}')" || return 1
+# Role bindings list (generic)
+PAYLOAD='{
+  "options": {
+    "size": 10
+  },
+  "query": {
+    "subject": {
+      "group": {
+        "id": "112"
+      }
+    },
+    "resource": {
+      "project": {
+        "id": "*"
+      }
+    }
+  }
+}'
+
+curl 'https://api.example.dev/api/list' \
+  -H "authorization: Bearer $AUTH0_TOKEN" \
+  -H 'content-type: application/json' \
+  --data-raw "$PAYLOAD" | jq .
+
+# List group project role bindings (internal)
+GROUP_ID="${GROUP_ID:-123}"
+LIST_PAYLOAD='{
+  "options": {
+    "size": 25,
+    "page": 0
+  }
+}'
+
+curl "https://api.example.io/api/v1/group/${GROUP_ID}/list" \
+  -H "authorization: Bearer $AUTH0_TOKEN" \
+  -H 'content-type: application/json' \
+  --data-raw "$LIST_PAYLOAD" | jq .
 ```
+
+These snippets illustrate payload formatting, not the complete request helper or runnable suite. Use the actual contract and authorized environment; do not copy the example URLs as defaults.
 
 Pass the completed payload as one quoted curl argument, for example
 `--data "$payload"`. Format it for readable logs with `jq .` and retain the
