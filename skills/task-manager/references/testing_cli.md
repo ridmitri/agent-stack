@@ -91,130 +91,53 @@ default macOS Bash 3.2; in particular, do not use `mapfile`.
 
 ## Gain configuration example
 
-This example shows the shared structure for a small CLI suite. It uses a fresh
-`HOME` for each case, including for Gain's `~/.config/gain/config.json`, and
-keeps generated files below the workspace artifact directory. Select the Gain
-binary with `CLI_BIN` or the portable default below. The former JSON key
-`WORKSPACE_PATH` is currently rejected as an unknown config field; a historical
-test that expected migration from that key does not describe current behavior.
+This schematic shows the suite flow; it is not a copy-ready script. Keep the
+implementation-specific commands and assertions inside the case functions. A
+Gain suite can use one case for the `workspacePath` set/get round trip and
+another that expects a config containing the former `WORKSPACE_PATH` key to be
+rejected. Give each case its own home so Gain's
+`~/.config/gain/config.json` stays isolated.
 
 ```bash
 #!/usr/bin/env bash
 set -u
 
-CLI_BIN="${CLI_BIN:?Set CLI_BIN to the Gain executable to test}"
-ARTIFACT_BASE="${ARTIFACT_BASE:-${WORKSPACE_PATH:?Set WORKSPACE_PATH}/.agents/artifacts}"
-KEEP_TEST_FIXTURES="${KEEP_TEST_FIXTURES:-0}"
-SUITE_ID='gain-config-cli'
-
-if [ ! -x "$CLI_BIN" ]; then
-  printf 'CLI executable is missing or not executable: %s\n' "$CLI_BIN" >&2
-  exit 2
-fi
-mkdir -p "$ARTIFACT_BASE" || exit 2
-TEST_ROOT="$(mktemp -d "$ARTIFACT_BASE/gain-config-cli.XXXXXX")" || exit 2
-if ! printf '%s\n' "$SUITE_ID" > "$TEST_ROOT/.suite-owner"; then
-  # The root is fresh from mktemp; remove it only if it is still empty.
-  rmdir "$TEST_ROOT" 2>/dev/null || true
-  exit 2
-fi
-printf 'Using %s\nFixtures: %s\n' "$CLI_BIN" "$TEST_ROOT"
+CLI_BIN="${CLI_BIN:?select the Gain executable}"
+TEST_ROOT="$(create_marked_suite_root)" || exit 2
 
 cleanup() {
-  local marker="$TEST_ROOT/.suite-owner"
-  if [ "$KEEP_TEST_FIXTURES" = 1 ]; then
-    printf 'Retained fixtures: %s\n' "$TEST_ROOT"
-  elif [ -n "$TEST_ROOT" ] && [ "$TEST_ROOT" != / ] \
-      && [ -f "$marker" ] && [ "$(cat "$marker")" = "$SUITE_ID" ]; then
-    case "$TEST_ROOT/" in
-      "$ARTIFACT_BASE"/*/) rm -rf "$TEST_ROOT" ;;
-      *) printf 'Refusing cleanup outside artifact directory: %s\n' "$TEST_ROOT" >&2 ;;
-    esac
-  else
-    printf 'Refusing cleanup; suite ownership check failed for: %s\n' "$TEST_ROOT" >&2
-  fi
+  # Retain on request; otherwise delete only after root and owner-marker checks.
+  :
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-fail() {
-  printf 'FAIL: %s\n' "$*" >&2
-  return 1
-}
-
-run_cli() {
-  local expected_status="$1" case_dir="$2"
-  shift 2
-  local actual_status
-  mkdir -p "$case_dir/home" || return 1
-  if HOME="$case_dir/home" "$CLI_BIN" "$@" >"$case_dir/stdout" 2>"$case_dir/stderr"; then
-    actual_status=0
-  else
-    actual_status=$?
-  fi
-  if [ "$actual_status" -ne "$expected_status" ]; then
-    printf 'Expected status %s, got %s. stdout=%s stderr=%s\n' \
-      "$expected_status" "$actual_status" "$case_dir/stdout" "$case_dir/stderr" >&2
-    return 1
-  fi
-}
-
 test_config_round_trip() {
-  local case_dir="$TEST_ROOT/round trip"
-  local workspace="$TEST_ROOT/workspace with spaces"
-  mkdir -p "$workspace" || return 1
-  run_cli 0 "$case_dir" config set workspacePath "$workspace" || return 1
-  [ ! -s "$case_dir/stdout" ] || fail 'config set should be quiet' || return 1
-  run_cli 0 "$case_dir" config get workspacePath || return 1
-  printf '%s\n' "$workspace" > "$case_dir/expected" || return 1
-  cmp -s "$case_dir/expected" "$case_dir/stdout" || fail 'config get returned the wrong path' || return 1
-  grep -Fq '"workspacePath"' "$case_dir/home/.config/gain/config.json" \
-    || fail 'config file does not use workspacePath' || return 1
+  # Use an isolated home; assert successful command status and output.
+  :
 }
 
 test_reject_former_key() {
-  local case_dir="$TEST_ROOT/reject former key"
-  mkdir -p "$case_dir/home/.config/gain" || return 1
-  printf '{"WORKSPACE_PATH":"%s/value"}\n' "$TEST_ROOT" \
-    > "$case_dir/home/.config/gain/config.json" || return 1
-  run_cli 1 "$case_dir" config get workspacePath || return 1
-  grep -Fq 'WORKSPACE_PATH' "$case_dir/stderr" \
-    || fail 'expected the former key to be rejected' || return 1
+  # Seed an isolated home with the former key; assert failure and its diagnostic.
+  :
 }
 
-failures=0
-requested_case="${1:-all}"
-case "$requested_case" in
-  all|test_config_round_trip|test_reject_former_key) ;;
-  *) printf 'Unknown case: %s\n' "$requested_case" >&2; exit 2 ;;
-esac
-for test_case in test_config_round_trip test_reject_former_key; do
-  if [ "$requested_case" != all ] && [ "$requested_case" != "$test_case" ]; then
-    continue
-  fi
-  if "$test_case"; then
-    printf 'PASS %s\n' "$test_case"
-  else
-    printf 'FAIL %s\n' "$test_case" >&2
-    failures=$((failures + 1))
-  fi
-done
-
-if [ "$failures" -ne 0 ]; then
-  printf '%s case(s) failed\n' "$failures" >&2
-  exit 1
-fi
-printf 'PASS: all Gain config CLI checks completed.\n'
+run_selected_cases "${1:-all}" \
+  test_config_round_trip \
+  test_reject_former_key
 ```
 
-Run the whole suite with `bash testing.sh`; target one case with
-`bash testing.sh test_reject_former_key`. Both forms use the same setup and
-assertions.
+`create_marked_suite_root` and `run_selected_cases` stand for the shared setup, case runner, and reporting pattern described above:
+prepare one owned root, install cleanup, run every case or one selected case,
+aggregate failures, and return a nonzero suite status when any case fails.
+Concrete scripts must implement those helpers, capture status and outputs, and
+quote all paths. `ARTIFACT_BASE` should point below the workspace artifact
+directory; validate the executable during preflight and mark the unique
+directory before test cases run.
 
-The example's expected results come from the current Gain config implementation:
-`config set workspacePath` persists the string, `config get workspacePath`
-prints it with a newline, and `Load` rejects unknown JSON fields. If the command
-behavior changes, update the example only after checking the new implementation
-and requirements. Preserve old test files and reports as historical evidence;
-do not rewrite them to make them appear current.
+Current Gain behavior persists `workspacePath` and rejects unknown JSON fields,
+including `WORKSPACE_PATH`. A historical test that expected migration from that
+key records past behavior; keep it as evidence, not as the present expectation.
+If behavior changes, revise the example after checking the current implementation
+and requirements.
