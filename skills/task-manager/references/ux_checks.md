@@ -311,3 +311,19 @@ Summarize the user-visible outcome, exact preview link, what passed, and materia
 - **Playwright socket startup fails on macOS:** a deeply nested socket/temp path may exceed the Unix socket length limit. Use a short task-owned directory inside the permitted workspace for the supported daemon/temp overrides; do not assume an address-in-use message means another browser should be killed.
 - **Local server connection fails under sandboxing:** determine whether access/binding is denied before starting duplicates. Use the environment's authorized escalation path when needed and explain an actual rejection; do not infer a product defect.
 - **The tool ran but no assertions are recorded:** require an explicit structured completion result and inspect errors. A zero exit status, open browser, or captured image alone is not a verification pass.
+
+## Persist verification for replay
+
+After successful interactive verification:
+
+- Collect the Playwright code corresponding to the successfully executed user journeys.
+- Consolidate it into a replayable script within the task artifacts.
+- Preserve the required initial application state, interactions, assertions and evidence collection.
+- Exclude exploratory actions, unsuccessful attempts and debugging operations.
+- Execute the generated script to confirm that it reproduces the successful verification.
+
+During subsequent implementation or code review iterations that do not intentionally change application behaviour, execute the existing verification script instead of repeating interactive verification.
+
+Do not modify verification expectations merely to accommodate implementation changes.
+
+Resume interactive verification only when replay fails, the expected behaviour changes, or the existing evidence is insufficient.
