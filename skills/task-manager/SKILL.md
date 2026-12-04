@@ -42,7 +42,8 @@ Manage task state in `.work/<task-id>/.meta.<task-id>.yml`.
 - [references/quality_fe.md](references/quality_fe.md): Assess frontend changes for architecture alignment, complexity, and code quality.
 - [references/research.md](references/research.md): Research the relevant codebase architecture, dependencies, patterns, regressions, and product impact needed for planning.
 - [references/spec.md](references/spec.md): Convert a raw prompt and referenced task materials into a specification stored in the task folder.
-- [references/testing_api.md](references/testing_api.md): Generate a runnable manual API testing script (`testing.sh` or `testing_N.sh`) with curl helpers and per-scenario functions.
+- [references/testing_cli.md](references/testing_cli.md): Create repeatable Bash CLI test suites with isolated fixtures, clear assertions, and safe cleanup; shared shell setup and test-running guidance.
+- [references/testing_api.md](references/testing_api.md): Extend the shared Bash guidance in `testing_cli.md` with source-grounded API contracts, curl helpers, payloads, and response assertions.
 - [references/testing_fe.md](references/testing_fe.md): Generate a source-grounded frontend manual verification checklist (`testing.md` or `testing_N.md`) with supplied testing links, not a progress or stats dashboard.
 - [references/testing_retrofit.md](references/testing_retrofit.md): Report verified code changes attributable to an explicitly requested interactive manual-testing session, without changing source, evidence, or workflow state.
 - [references/ux_checks.md](references/ux_checks.md): Prepare and execute optional interactive frontend UX verification through disposable internal pages and an available browser tool, with explicit component/API contracts and task-local evidence.
