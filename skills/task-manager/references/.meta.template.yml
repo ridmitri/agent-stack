@@ -19,7 +19,7 @@ task:
 
 workflow:
   - id: spec
-    agent: clanker
+    agent: engineer
     inputs:
       - skill task-manager/references/spec.md
       - spec.md
@@ -43,14 +43,16 @@ workflow:
     outputs: [plan.md]
     status: todo
 
-  - id: plan-sanity-check
-    kind: interview
+  - id: plan-verification
+    kind: checks
+    limit: 50
+    count: 0
     agent: engineer
     inputs:
-      - skill task-manager/references/interview.md
+      - skill task-manager/references/plan_verification.md
       - spec.md
       - plan.md
-    outputs: [plan.md]
+    outputs: [plan.md, plan_decisions.md]
     status: todo
 
   - id: loop-tasks
@@ -64,7 +66,7 @@ workflow:
     outputs: []
     status: todo
 
-  - id: checks
+  - id: build_verification
     agent: clanker
     inputs:
       - skill task-manager/references/checks.md

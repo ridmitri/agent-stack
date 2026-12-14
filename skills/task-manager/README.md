@@ -8,7 +8,6 @@ maintaining this skill.
 - [SKILL.md](SKILL.md)
   - Keep the skill entrypoint focused on selecting the required references.
   - Update its links when adding, renaming, or removing a reference.
-- [references/agents.md](references/agents.md)
   - copy to AGENTS.md in the repository or workspace root to explain the agent how task tracker works.
 - [references/orchestrator.md](references/orchestrator.md)
   - Treat this file as the core of the package.
@@ -26,12 +25,11 @@ maintaining this skill.
 - Work-type prompts in `references/`
   - Define the inputs, scope, outputs, and completion criteria for each subagent's
     task, such as research, planning, implementation, or checks.
-  - `references/interview.md` defines one conservative plan sanity check after
-    planning. It may correct the plan and declared supporting implementation-path inputs;
-    a required specification change pauses for a human decision. The
-    orchestrator owns dispatch, saved decision state, safe resumption, and
-    workflow status. `references/grillme.md` supports separately requested
-    human-led grilling sessions.
+  - `references/plan_verification.md` defines bounded `kind: checks` plan
+    verification. It checks declared action items against the problem, records
+    findings in `plan_decisions.md`, and corrects technical issues in declared
+    outputs. Saved `kind: interview` records retain their legacy contract.
+    `references/grillme.md` supports separately requested human-led grilling.
   - Implementation accepts a plan or an explicitly scoped direct-task prompt;
     planned and loop work retain the required-plan contract.
   - Keep workflow dispatch and status management in the orchestrator.
@@ -68,11 +66,13 @@ maintaining this skill.
   updates status.
 - Keep generated records consistent with the same contracts as handwritten
   records, including unique IDs and an `on_success` list for implementation.
-- Standard task and iteration defaults place one plan sanity check after
-  planning and before implementation. It completes when no clear blocker
-  remains; it does not require a separate completion review. A proposed
-  specification change pauses for an explicit human decision before the same
-  workflow record resumes.
+- Standard task and iteration defaults place bounded plan verification after
+  planning and before implementation, with `limit: 50`, `count: 0`, and a
+  task-local `plan_decisions.md` output. The orchestrator retries unresolved
+  verification gaps within the limit. Legacy `kind: interview` records retain
+  their saved contract and decision state. Standard checks use the
+  `build_verification` record, which stays active while recoverable failures
+  are repaired and checked again.
 - Implementation phases declare their record kind and inputs before the
   predeclared completion tail. A loop dispatches one worker per checklist item
   and completes before the tail begins. Quality remediation uses the same loop

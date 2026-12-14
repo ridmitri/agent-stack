@@ -8,6 +8,12 @@ The Task Manager skill implements an orchestrator pattern. Its core idea is to u
 
 The key artifact is a task metadata file called `.meta.<taskName>.yml`.
 
+The default workflow assigns specification work to an engineer, verifies the plan
+with a bounded `kind: checks` record, implements checklist items, then runs
+`build_verification`. The orchestrator accepts clear requests to run a named
+record and carries recoverable failures into another attempt. Existing interview
+records remain supported.
+
 The developer experience is designed around a single chat with an orchestrator agent that loads the metadata file and executes steps according to the protocol in the `orchestrator.md` reference.
 
 In practice, that means:

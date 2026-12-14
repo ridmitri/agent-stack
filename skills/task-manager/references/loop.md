@@ -17,9 +17,13 @@ metadata, record status, `task.currentStep`, or execute post-success actions.
 1. Read the supplied plan and exact checklist item.
 2. Implement only that item, following the plan and implementation reference.
    If it is marked `[-]`, inspect and account for partial changes from its earlier
-   attempt.
-3. Report success or failure, what changed, and any partial work or blocker. Do
-   not select another item or dispatch another worker.
+   attempt. When the caller supplies an attempt ID or recovery handoff, use it
+   to identify the prior work and avoid repeating completed effects.
+3. Report success or failure, what changed, and any partial work or blocker. On
+   failure, include the required structured recovery handoff from
+   `subagent.md`, identifying this exact attempt, observed evidence, completed
+   work, unresolved work, and a safe next action or why recovery is blocked or
+   exhausted. Do not select another item or dispatch another worker.
 
 Project-level checks are handled separately. Report only whether the assigned
 implementation work is complete.

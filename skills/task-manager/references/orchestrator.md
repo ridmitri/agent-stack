@@ -11,9 +11,10 @@ You are an orchestrator agent. You operate on the task workflow artifact `.meta.
 - Act only as an orchestrator. Do not run the record's main work. After successful
   main work, execute that record's `on_success` actions; those actions are
   orchestrator work.
-- On a failure, keep the record `failed` and stop, unless the operator
-  explicitly commanded a different status for that record. Never execute the
-  record's main work yourself.
+- On a failed attempt, persist its result and follow the recovery rules below.
+  Continue recoverable work autonomously; stop only for a stated blocker,
+  exhausted recovery, unsafe unknown effects, or a required human decision.
+  Never execute a record's main work yourself.
 - Other agents and human may update the workflow. Do not revert their changes.
 - Stop when a record remains failed. Report the record and its subagent result.
 
@@ -25,6 +26,13 @@ directory. For shell examples, the caller sets `TASK_MANAGER_ROOT` to the absolu
 loaded bundle root (the directory containing `SKILL.md`); bundled scripts resolve
 their own templates relative to their source files. Do not assume a source
 checkout, installed path, or a companion skill is present.
+
+For saved workflow inputs that still name
+`skill task-manager/references/interview.md`, resolve that legacy path to
+`references/plan_verification.md` in the loaded bundle. The record's
+`kind: interview` selects the legacy interview contract in that file; only
+`kind: checks` selects bounded plan verification. Preserve the saved input and
+record identity rather than rewriting the old path during execution.
 
 The metadata `agent` values (`engineer`, `worker`, `clanker`) are durable role
 labels. Map them to available host agents by required capability; preserve the
@@ -57,9 +65,9 @@ without inserting another pattern.
    or worker record.
    A decision for a pending plan-check specification change targets that
    existing in-progress record. Resolve its ID from context; clarify ambiguity.
-   A generic run does not authorize a proposed specification change. Do not
-   bypass an earlier failed or in-progress record or an unresolved parallel
-   batch; report the blocker instead.
+   A generic run does not authorize a proposed specification change. A clear
+   instruction to run a named or contextually unique record is a targeted run
+   (see Targeted execution below), not a generic run.
    A request that only asks what to do next is not new work, not a status
    command, and not a run/resume. Do not insert records or continue Run
    Workflow. Present What-next options and wait for the user's choice.
@@ -80,10 +88,11 @@ without inserting another pattern.
    - **Manual grilling or interview with a human:** use the On-demand manual
      grilling pattern below for the requested spec or plan. This is a separate,
      human-led session.
-   - **Plan sanity check:** insert one `kind: interview` record with
-      `agent: engineer`, `skill task-manager/references/interview.md`, and the
-      relevant specification and plan as ordered inputs. Declare the plan and
-      any supporting implementation-path files it may edit as outputs. Reuse an
+   - **Plan verification:** insert one bounded `kind: checks` record with
+      `agent: engineer`, `skill task-manager/references/plan_verification.md`,
+      the problem description, action-item/instruction artifacts and
+      `plan_decisions.md` as an output. Set `limit: 50` and `count: 0`.
+      Declare every artifact the verifier may correct as an output. Reuse an
       equivalent pending check rather than duplicating it. Do not use the check
       for broad specification grilling or general design exploration.
     - **Find or research X:** insert a research record with `agent: worker`,
@@ -101,7 +110,7 @@ without inserting another pattern.
      defines implementation scope without a separate plan artifact; it must be
      specific enough to execute.
    - **Iterate Z:** insert the full User-requested iteration pattern below,
-     including iteration spec, plan, one plan sanity check, implementation,
+     including iteration spec, plan, one bounded plan verification, implementation,
      applicable quality work, and checks.
      Manual testing is inserted only on demand. Choose the next unused
      iteration number and use it
@@ -256,17 +265,34 @@ Repeat until every workflow record is `done`, or no eligible record remains:
 Before dispatch, validate that the selected record's required support references and input artifacts are available. Any missing dependency stops the record: report the record and unavailable input and preserve its ID, status, evidence, and saved context for explicit adaptation. Never silently drop, complete, reinterpret, migrate, or redispatch it.
 
 1. Read `.meta.<task-id>.yml` again.
-2. For an explicit retry, select that record; otherwise select the first record whose status is neither `done` nor `manual`. If the user explicitly asked to stop at a named step or gate, select only eligible records before it, then stop and report the target. Do not include the target or later records in a parallel batch. If the selected record has a `parallel-run-id`, select every eligible record with that same ID, limited to records before any named stop target.
+2. Resolve a targeted execution request before generic selection. If the request
+   names a record or identifies exactly one record by purpose, select it even
+   when an earlier unrelated record is `failed`; use the record's normal kind
+   and recovery rules. A targeted request does not override missing inputs,
+   unresolved human decisions, required prerequisites, or a potentially active
+   attempt. When the target belongs to a parallel batch, preserve batch safety:
+   if any batch member is active or unresolved, recover the batch before
+   dispatching a replacement; do not silently run only one member. Otherwise,
+   an explicit retry selects that record; without a target, select the first
+   record whose status is neither `done` nor `manual`. If the user explicitly
+   asked to stop at a named step or gate, select only eligible records before
+   it, then stop and report the target. Do not include the target or later
+   records in a parallel batch. If the selected record has a `parallel-run-id`,
+   select every eligible record with that same ID, limited to records before
+   any named stop target.
 3. If no record is selected, handle an explicitly named stop target under step 4; otherwise report any pending manual work without reporting task completion. If every record is `done`, report task completion. Present What-next options. Do not add records or start optional work without the user's request.
 4. For an explicitly requested stop at a named step or gate, report its task, inputs, outputs and status; include the required human action for a manual gate. Do not change its status.
-5. Stop and report the record task, inputs, and failure if its status is `failed`,
-   except when this turn includes an explicit operator status command for that record.
-   After reporting the failure, present What-next options. Never reset or retry
-   implicitly.
+5. If its status is `failed`, a targeted execution request or explicit retry
+   authorizes a new attempt on that same record without a `todo` reset. A generic
+   continuation does not retry it implicitly: report the saved failure and
+   present What-next options. For the authorized retry, persist `in-progress`,
+   preserve the prior handoff and evidence, then apply the normal in-progress
+   recovery and dispatch steps below.
 6. If its status is `in-progress`, use the recovery rules below for its assignment.
-   For `kind: interview`, use Plan sanity-check recovery, including any saved
-   human decision state, before dispatch. Do not interpret legacy multi-turn
-   session state as a new check. For `kind: loop`, use Loop interruption
+   For `kind: checks`, use bounded verification recovery, including its
+   persisted count and active attempt. For `kind: interview`, use legacy plan
+   sanity-check recovery, including saved human decision state. Do not interpret
+   legacy multi-turn session state as a new check. For `kind: loop`, use Loop interruption
    and retry. For ordinary work, wait for the active subagent or apply
    its recoverable result; stop and report an unrecoverable interruption rather
    than starting a potentially concurrent replacement. If main-work success was
@@ -274,8 +300,9 @@ Before dispatch, validate that the selected record's required support references
    the subagent again on generic run/resume. An explicit retry without an active
    attempt runs the record under its kind's normal rules.
 7. Run it if its status is `todo`. Select execution from the current record:
-   `kind: loop` or `kind: interview`. An interview record executes one plan
-   sanity check, subject to a human decision pause. Records without a `kind`
+   `kind: loop`, `kind: checks`, or legacy `kind: interview`. A checks record
+   repeats bounded plan verification; an interview record executes one legacy
+   plan sanity check, subject to a human decision pause. Records without a `kind`
    use the single-dispatch path. Stop and report an unsupported kind rather than
    dispatching it. Record IDs and workflow age do not select behavior.
  
@@ -290,7 +317,11 @@ the user's behalf.
 
 For every dispatched record, use this shared payload contract:
 
-- Set the record status to `in-progress`.
+- Before dispatch, reread metadata and persist `status: in-progress`,
+  `task.currentStep`, and a unique attempt ID. For a retry, retain prior attempt
+  results and include the latest recovery handoff in the new assignment. Never
+  dispatch a replacement until the prior agent is confirmed stopped or its
+  saved result has been applied.
 - Build a context for subagent.
 	- Default prompt payload, in this order:
 		1. task metadata from the `task` section of `.meta.<task-id>.yml`
@@ -306,8 +337,8 @@ For every dispatched record, use this shared payload contract:
   (`.meta.<task-name>.yml`). Preserve other ordered inputs and all declared
   outputs. Identify checks by their declared role/instruction, not by record ID.
 - For `kind: loop`, follow Loop execution below using this payload for every
-  item. For `kind: interview`, follow Plan sanity-check execution using this
-  payload for its single check attempt. Other records use
+  item. For `kind: checks`, follow Bounded verification below. For `kind:
+  interview`, follow Legacy plan sanity-check execution. Other records use
   the single-dispatch path below.
 
 For a single-dispatch record:
@@ -327,15 +358,116 @@ For a single-dispatch record:
 - Update record status:
 	- Set record status to `done` only after its main work succeed and every `on_success` action succeed.
 	- Set record status to `manual` only when human action is required. 
-	- Set record status to `failed` after any failure, including an `on_success` action failure.
+	- On a failed attempt, first save its attempt ID and recovery handoff. If the
+      result identifies a recoverable failure and gives a safe next action,
+      retain `in-progress`, dispatch a fresh attempt with that handoff, and
+      continue until the record completes or a stop condition applies. Set
+      `failed` only for an unresolved prerequisite, required human decision,
+      unknown in-flight effect, exhausted record-specific recovery, or a failure
+      with no safe recovery path. An `on_success` action failure follows the
+      persisted post-success recovery rules; do not replay an action whose
+      outcome is unknown.
 - Update `task.currentStep` in `.meta.<task-id>.yml` according to Task state bookkeeping.
+
+### Build verification
+
+Identify build verification by the ordered inputs' declared support reference
+`skill task-manager/references/checks.md`, not by the workflow record ID. New
+standard workflows call this record `build_verification`; retain historical
+IDs such as `checks`. This ordinary record is distinct from bounded
+`kind: checks` plan verification.
+
+For each attempt, pass the worker contract and ordered declared inputs, but do
+not include or import workflow metadata. Persist a unique attempt ID before
+dispatch. The worker must return that ID, `outcome: passed | recoverable |
+blocked`, the full applicable check set with commands and outcomes, failure and
+evidence, changes, completed work, unresolved work, and a specific next action.
+A recoverable or blocked outcome must include the shared failure handoff fields.
+Apply and persist each attempt result once.
+
+- On `passed`, verify that every applicable check is present and passed on the
+  final state. Only then mark the record `done` and continue ordinary workflow
+  order. Missing, stale, or contradictory evidence requires another verification
+  attempt.
+- On `recoverable`, preserve its failure evidence and completed work, keep the
+  record `in-progress`, and dispatch a fresh worker with the original inputs and
+  the saved handoff. The worker repairs remaining failures and reruns the full
+  check set. Continue until the full set passes; a reported failing check is
+  never a terminal `failed` status or an operator handover.
+- On `blocked`, preserve the exact unavailable prerequisite and affected check.
+  Keep the record `in-progress` as the current step and stop dispatching while
+  that prerequisite is unavailable. This is a resumable execution block, not a
+  failed check: on a later run, inspect the saved attempt and prerequisite, then
+  resume verification when it is available. If a human must supply it, record a
+  precise human action without claiming that the check passed.
+- On interruption or a malformed result, use shared failure recovery. First
+  establish whether the attempt is active and whether its effects are known.
+  Reuse a saved attempt/result without replaying repairs or applying them twice;
+  dispatch a replacement only when the previous worker is stopped and the
+  remaining work is known. A truly unknown side effect must be resolved from
+  evidence before another repair attempt.
+
+Do not mark build verification `failed` merely because a check failed or a
+worker returned `recoverable`. Other failure causes such as an unavailable
+required input remain governed by their specific recovery contract.
+
+### Targeted execution
+
+Treat a direct request such as “run the plan check again”, “retry the build
+verification”, or “continue the failed implementation step” as authorization
+to execute the uniquely identified workflow record on the first request. The
+operator does not need to use a prescribed command, repeat the request, or
+confirm a state change on another record. An ambiguous target requires only the
+clarification needed to identify the record. A target with a missing required
+input or a pending human decision is reported with that specific blocker; do not
+silently choose a different record. Targeted execution does not authorize a
+specification change, bypass required dependencies, or override a pending human
+gate.
+
+When a target is eligible, set it in progress and dispatch or recover its own
+attempt before considering ordinary workflow order. Earlier unrelated failed
+records do not block that request and keep their current status. After the
+target completes, resume the ordinary selector in workflow order if eligible
+work remains. A generic `run` or continuation still follows the first
+non-complete record and does not retry a saved failure on its own.
+
+### Failure handoff and recovery
+
+Every failed worker attempt must return a durable handoff with these fields:
+
+```yaml
+attemptId: <the dispatched attempt ID>
+outcome: recoverable | blocked | exhausted
+failure: <observed failure and its trigger>
+evidence: <commands, results, artifact paths, or other observations>
+completedWork: <changes/effects already completed>
+unresolvedWork: <remaining concrete gaps>
+nextAction: <safe, specific recovery action, or why none is available>
+```
+
+The orchestrator validates that the result belongs to the active attempt,
+persists it before dispatching again, and applies reported changes or effects
+once. For `recoverable`, start a fresh agent attempt with the handoff and the
+original ordered inputs; ask it to account for `completedWork` and address
+`unresolvedWork`. Continue automatically. For `blocked`, preserve the evidence
+and stop at the required external prerequisite or human decision. For
+`exhausted`, preserve the final handoff and stop with the record failed. A
+missing or malformed handoff is not evidence that recovery is safe. Inspect
+saved attempt results and artifacts, then reconstruct only facts supported by
+that evidence. If safe recovery still cannot be established, stop with the
+specific missing evidence or decision; never ask the operator to repeat the run
+request. If the attempt may still be active or its side effects cannot be
+established, recover its state first and do not launch a replacement. Persist
+stable attempt IDs and applied-result state so a resumed workflow does not
+replay a result or effect already applied.
 
 ### Specification classification
 
 For specification-generation work using `skill task-manager/references/spec.md`,
 require the worker to return the written `specPath` and a `classification` with
-`domain` and `jira`. The worker writes its assigned specification and materials;
-the orchestrator alone applies these values to task metadata.
+`domain` and `jira`, plus `workflowRecommendation`. The worker writes its
+assigned specification and materials and proposes workflow records; the
+orchestrator alone changes task metadata or workflow records.
 
 - Resolve `specPath` against the task context and confirm it is the declared
   specification output. Require `domain` to be a nonempty string consistent with
@@ -348,10 +480,35 @@ the orchestrator alone applies these values to task metadata.
   available; never invent a site or tenant.
   Reject placeholders, a key without a URL, or a classification contradicting
   the supplied task context; report ambiguity rather than inventing a value.
-- Reread metadata, preserve unrelated fields and human edits, then apply
-  only `task.domain` and `task.jira`. Missing, invalid, or failed
-  classification application fails the record; do not complete it with
-  unresolved task metadata.
+- Require `workflowRecommendation.disposition` to be `retain` or `adapt`, a
+  grounded rationale, and an ordered flat `records` list. `retain` requires an
+  empty list. For `adapt`, the list describes the desired replaceable pending
+  portion of the workflow. Each record must have a unique ID, supported
+  `agent`, ordered `inputs`, explicit `outputs`, and `status: todo` (or
+  `status: manual` with `agent: null` and `kind: human` for a requested human
+  gate). Validate every kind, support reference, input and output path against
+  the loaded bundle and task context, and verify host capability and dependency
+  availability. Reject nested workflows, unknown kinds, missing dependencies,
+  duplicate IDs, and recommendations that expand the stated goal.
+- Give the specification worker only the workflow context needed to make this
+  recommendation: the current record declarations and statuses, task domain,
+  and relevant workflow conventions. Do not assign it workflow mutation or
+  dispatch authority.
+- Reread metadata after the worker returns. Preserve completed records, active
+  attempts, manual gates, recorded results, and concurrent human edits. For an
+  `adapt` recommendation, reconcile the proposed pending sequence around those
+  protected records. Preserve an unchanged record's identity and state; revise
+  or remove a pending record only when it has no attempt or result evidence and
+  none of its declared outputs exists. Add proposed records as `todo`, placing
+  each after its prerequisites without reordering protected records. If the
+  proposal conflicts with protected or changed metadata, preserve the
+  recommendation as evidence and stop for the specific conflict instead of
+  overwriting it. A `retain` recommendation leaves the workflow as-is.
+- After a valid reconciliation, apply `task.domain` and `task.jira`, preserve all
+  unrelated metadata, and continue the adapted workflow in the same run.
+  Missing, invalid, or conflicting classification or workflow recommendation
+  prevents completion of the specification record; retain the written spec and
+  report the precise repair needed.
 
 This handoff is selected by the specification assignment, not by a record ID.
 An iteration-spec assignment using `iterate.md` retains its declared artifact
@@ -420,12 +577,93 @@ the retried loop selects the first unresolved item, including `[-]`, and its
 fresh worker accounts for the previous attempt. Do not migrate or reset other
 workflow records as part of retry.
 
-### Plan sanity-check execution
+### Bounded verification (`kind: checks`)
+
+A checks record verifies that declared action items or instructions resolve the
+problem described by its inputs. It supports plans and other artifacts containing
+actions; record IDs do not choose its behavior. The worker may edit only declared
+outputs. It must not edit the problem description or specification.
+
+#### Validate and reserve an attempt
+
+- Require `agent: engineer`, the `plan_verification.md` support reference, a
+  problem-description input, one or more inputs containing action items or
+  instructions, and `plan_decisions.md` as a declared output. Any other input
+  the worker may correct must also be declared as an output. Do not require the
+  action list to be named `plan.md`.
+- Require positive integer `limit` and nonnegative integer `count`, with
+  `count <= limit`. For a new attempt, require `count < limit`; persist
+  `count: count + 1`, a unique attempt ID and `status: in-progress` before
+  dispatch. This reservation is the only increment for that attempt.
+- On recovery, first inspect the saved attempt. Wait for an active worker and
+  apply its result once. A reserved or running attempt resumes with the same
+  ID and count. A new attempt is allocated only after the prior result has been
+  saved and resolved. A failed record retried by a direct operator request also
+  preserves the previous result and reserves the next count once.
+- If the allowance is already exhausted, save the unresolved findings, keep the
+  record failed, and stop before dependent work. Do not dispatch another worker.
+
+#### Worker assessment and log
+
+The worker separates the problem statement from action items or instructions in
+all ordered inputs. It checks coverage, scope, consistency, missing actions,
+required evidence, product-impacting decisions and relevant edge cases. It
+fixes technical discrepancies and conventional in-scope blockers in declared
+outputs. For product-impacting decisions, choose the simplest conservative
+resolution within the original scope. Classify issues requiring substantial
+workarounds as blockers or edge cases: address blockers using the simplest
+conventional approach, and log edge cases for explicit follow-up without
+silently expanding scope.
+
+Every attempt appends a `plan_decisions.md` entry identified by the workflow
+record and attempt IDs. Log each technical finding and decision with evidence,
+classification, disposition, affected artifact, and any unresolved work. Preserve
+prior entries and human edits; never overwrite the artifact with a fresh report.
+
+Require one structured result tied to the reserved attempt:
+
+```yaml
+result: completed | continue | blocked
+findings: []
+resolved: []
+unresolved: []
+evidence: []
+```
+
+`completed` means no required gaps or unresolved blockers remain; every finding
+and decision is present in the decisions log. `continue` means the worker made
+safe corrections but required gaps remain for a fresh verification attempt.
+`blocked` means a missing prerequisite, unavailable input, or decision outside
+the authorized scope prevents safe progress; include the precise reason and
+needed action in `unresolved` and the decisions log. A malformed result or
+missing attempt log entry is not success.
+
+#### Apply and repeat
+
+- Reread metadata and outputs. Confirm the result matches the active attempt,
+  the decisions log contains its entry, edits are limited to declared outputs,
+  and existing log entries and human changes are preserved. Persist the result
+  and applied-result identity before changing count or status again.
+- On `completed`, mark the record `done` and continue workflow order.
+- On `continue`, retain `in-progress` and allocate the next attempt if
+  `count < limit`. Pass the handoff, prior findings, resolved work and remaining
+  gaps with the original inputs. When the count reaches the limit, mark the
+  record `failed`, record exhaustion and unresolved findings, and stop.
+- On `blocked`, preserve the evidence, mark the record `failed`, and report the
+  exact prerequisite or required human decision. Do not disguise a blocker as
+  exhausted verification or proceed to dependent implementation.
+- If an attempt stops without a valid result, use shared failure recovery. Do
+  not increment for the same reserved attempt or start a replacement while its
+  worker may still be active. A safely recoverable attempt continues; an
+  unknown effect or unresolved external prerequisite stops with its evidence.
+
+### Legacy plan sanity-check execution
 
 A `kind: interview` record runs one conservative check after its plan exists.
-The canonical worker contract is `skill task-manager/references/interview.md`;
-its name remains stable for existing references. The orchestrator owns dispatch, workflow status, saved
-results, human decisions, and safe recovery.
+Its saved input may still name `skill task-manager/references/interview.md`; the
+loaded bundle resolves that path to `plan_verification.md`, whose legacy section
+retains this one-attempt contract. The orchestrator owns dispatch, workflow
+status, saved results, human decisions, and safe recovery.
 
 #### Validate and dispatch
 
@@ -440,8 +678,9 @@ results, human decisions, and safe recovery.
   interview reference, specification and plan, and one instruction to run the
   bounded check. Do not supply a mode, turn, session document, or completion
   review. Dispatch one fresh engineer and wait for one structured result.
-- Validate the result against the active attempt and the contract in
-  `interview.md`. Reread metadata and affected artifacts before applying it;
+- Validate the result against the active attempt and the legacy interview
+  contract in `plan_verification.md`. Reread metadata and affected artifacts before
+applying it;
   preserve human edits and stop on conflicting changes. Persist the accepted
   result and its attempt ID before changing workflow status. Apply a result only
   once if recovery sees the same attempt again.
@@ -559,7 +798,8 @@ Status List:
                     → failed
  manual → done  # human-only records, or the exact manual-testing record
                 # immediately after an explicit retrofit request below
- failed → todo  # optional explicit user/operator reset
+ failed → in-progress  # targeted execution or explicit retry
+ failed → todo         # optional explicit user/operator reset
  ```
  
  ### Task State Bookkeeping
@@ -609,15 +849,15 @@ Each Step record reflects the contract between orchestrator agent and subagent.
   unsupported; `human` records remain subject to Human handovers.
 - `outputs`: task output artifacts produced by the step
 - `agent`: assign subagents according to the step complexity
-  - hard steps like planning, quality assessment, and the plan sanity check need
-    a strong `engineer` agent
+  - hard steps like specification, planning, quality assessment, and plan
+    verification need a strong `engineer` agent
   - basic summarization or tools calls need basic `clanker` agent
   - default step as coding, research questions, summarization require `worker` agent
 
 ### Standard Record Patterns
 
 The Task workflow follows specification, research, planning, one conservative
-plan sanity check, implementation and checks. A user-requested iteration follows
+bounded plan verification, implementation and build verification. A user-requested iteration follows
 iteration specification, planning, the same check, implementation and checks.
 
 The default implementation pattern uses `loop-tasks`, which implements each
@@ -632,14 +872,14 @@ manual gates, including their order and statuses.
 
 #### Standard task
 
-The standard task checks the plan after planning and before implementation. The
-check reads `spec.md`, `plan.md`, and support materials referenced by the spec.
-It may correct plan-side blockers and requests a human decision only when a
-resolution requires changing the specification.
+The standard task verifies the plan after planning and before implementation.
+The bounded check reads `spec.md`, `plan.md`, and support materials referenced
+by the spec, records findings in `plan_decisions.md`, and resolves technical
+issues and in-scope blockers.
 
 ```yaml
 - id: spec
-  agent: clanker
+  agent: engineer
   inputs:
     - skill task-manager/references/spec.md
     - <raw user request or draft specification path>
@@ -660,14 +900,16 @@ resolution requires changing the specification.
     - research.md
   outputs: [plan.md]
   status: todo
-- id: plan-sanity-check
-  kind: interview
+- id: plan-verification
+  kind: checks
+  limit: 50
+  count: 0
   agent: engineer
   inputs:
-    - skill task-manager/references/interview.md
+    - skill task-manager/references/plan_verification.md
     - spec.md
     - plan.md
-  outputs: [plan.md]
+  outputs: [plan.md, plan_decisions.md]
   status: todo
 ```
 
@@ -703,14 +945,16 @@ sanity check then uses that file as both its plan input and output.
       include the iteration specification followed by the implementation plan.
   outputs: [iteration_N.md]
   status: todo
-- id: iteration-N-plan-sanity-check
-  kind: interview
+- id: iteration-N-plan-verification
+  kind: checks
+  limit: 50
+  count: 0
   agent: engineer
   inputs:
-    - skill task-manager/references/interview.md
+    - skill task-manager/references/plan_verification.md
     - iteration_N_spec.md
     - iteration_N.md
-  outputs: [iteration_N.md]
+  outputs: [iteration_N.md, plan_decisions.md]
   status: todo
 ```
 
@@ -723,9 +967,9 @@ checks when none is pending. Keep eject after any declared human verification.
 
 #### Shared loop and checks
 
-A completed plan sanity check allows the selector to proceed to the declared
-implementation record using its `kind: loop` contract. A pending
-specification decision stops before implementation. Preserve all records
+A completed plan verification allows the selector to proceed to the declared
+implementation record using its `kind: loop` contract. Exhaustion stops before implementation with unresolved findings recorded in
+`plan_decisions.md`. Preserve all records
 and human gates already declared in current metadata.
  
 ```yaml
@@ -742,7 +986,7 @@ and human gates already declared in current metadata.
   status: todo
 
 # Project checks
-- id: checks
+- id: build_verification
   agent: clanker
   inputs:
     - skill task-manager/references/checks.md

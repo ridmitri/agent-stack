@@ -65,6 +65,14 @@ Prompt content can reference any of the following:
    - `jira`: the full browse URL only when supplied by the caller or resolved
      from explicitly configured Jira context; otherwise `null`. Do not invent
      an issue or tenant URL.
+7. Assess the domain, product goal, supplied artifacts, and project workflow
+   conventions. Recommend an ordered workflow that can complete the requested
+   goal. Use only supported record kinds and available support references; give
+   each proposed record an ID, agent role, ordered inputs, and explicit outputs.
+   Include `kind`, `on_success`, or other record fields only when needed. The
+   recommendation may retain the existing workflow explicitly. Treat the
+   current workflow as context, not as permission to alter completed work,
+   active attempts, or human gates. Do not edit workflow metadata.
 
 ## Spec format
 
@@ -88,14 +96,25 @@ never as a todo list or Markdown checklist (`- [ ]`, `- [x]`, `- [-]`).
 
 ## Output
 
-Return the declared `specPath` and classification:
+Return the declared `specPath`, classification, and a workflow recommendation:
 
 ```yaml
 specPath: <declared specification path>
 classification:
   domain: <evidence-supported nonempty domain string>
   jira: <full browse URL | null>
+workflowRecommendation:
+  disposition: retain | adapt
+  rationale: <brief, grounded reason>
+  records: <ordered flat list of complete record declarations; empty when retaining>
 ```
 
-Do not edit workflow metadata or apply the classification. Report output paths
-and blockers; do not include the specification text in the report.
+For `adapt`, return the proposed ordered records needed for the task, with
+`status: todo` on runnable records and `status: manual` only for requested human
+gates. For `retain`, return an empty `records` list. Keep the recommendation
+bounded to the task goal and supplied context; do not invent optional work or
+require a human decision when a conservative in-scope choice is available.
+
+Do not edit workflow metadata or apply the classification or recommendation.
+Report output paths and blockers; do not include the specification text in the
+report.
