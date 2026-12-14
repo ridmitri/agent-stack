@@ -65,15 +65,37 @@ def validate_jira_url(value):
     return value
 
 
+def project_ticker(project):
+    instructions = project / "AGENTS.md"
+    if not instructions.is_file():
+        return None
+
+    declarations = []
+    for line in instructions.read_text(encoding="utf-8").splitlines():
+        match = re.match(
+            r"^\s*(?:>\s*)?(?:[-*]\s*)?Ticker:\s*(?:\*\*)?([A-Z][A-Z0-9]*)(?:\*\*)?(?:\s*\..*)?\s*$",
+            line,
+        )
+        if match:
+            declarations.append(match.group(1))
+        elif re.match(r"^\s*(?:>\s*)?(?:[-*]\s*)?Ticker:", line):
+            raise ValueError(f"Invalid Ticker declaration in {instructions}")
+
+    if len(set(declarations)) > 1:
+        raise ValueError(f"Conflicting Ticker declarations in {instructions}")
+    return declarations[0] if declarations else None
+
+
 def task_name(project, title=None):
     if not title:
         raise ValueError("Supply --name with a task name or title")
     work = project / ".work"
-    if re.fullmatch(r"(?:\d+|[A-Z]+-\d+)", title) and not (work / title).is_dir():
+    if re.fullmatch(r"(?:\d+|[A-Z][A-Z0-9]*-\d+)", title) and not (work / title).is_dir():
         raise ValueError("New task names need a descriptive suffix, e.g. ABC-123_fix_map or 001_fix_map")
-    if re.match(r"^(?:\d+|[A-Z]+-\d+)(?:_|$)", title):
+    if re.match(r"^(?:\d+|[A-Z][A-Z0-9]*-\d+)(?:_|$)", title):
         return validate_name(title)
     slug = title_slug(title)
+    ticker = project_ticker(project)
     numbers = []
     matches = []
     # Shallow scans only: active tasks and the archive influence numbering.
@@ -82,13 +104,23 @@ def task_name(project, title=None):
             continue
         for entry in parent.iterdir():
             match = re.match(r"^(\d+)_(.+)$", entry.name)
+            if ticker:
+                ticker_match = re.match(
+                    rf"^{re.escape(ticker)}-(\d+)_(.+)$", entry.name
+                )
+                if ticker_match:
+                    match = ticker_match
             if entry.is_dir() and match:
                 numbers.append(int(match[1]))
                 if parent == work and match[2] == slug:
                     matches.append(entry.name)
     if len(matches) > 1:
         raise ValueError("Multiple tasks match this title; supply the exact task name")
-    return matches[0] if matches else f"{max(numbers, default=0) + 1:03d}_{slug}"
+    if matches:
+        return matches[0]
+    next_number = max(numbers, default=0) + 1
+    prefix = f"{ticker}-" if ticker else ""
+    return f"{prefix}{next_number:03d}_{slug}"
 
 
 def create_file(path, content):

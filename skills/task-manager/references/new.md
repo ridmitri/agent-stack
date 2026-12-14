@@ -32,15 +32,16 @@ python3 "$TASK_MANAGER_ROOT/scripts/task_init.py" --app-dir "<PROJECT_PATH>" --n
 
 - `--app-dir`: project path relative to `WORKSPACE_PATH`, or its absolute path.
   Omit only when running inside the target repository.
-- `--name`: preserve an exact prefixed name such as `ABC-123_add_map_view` or
-  `033_filter_map`. Otherwise the script uses the first three title words and
-  the next three-digit number from shallow `.work/` and `.work/main/` directory
-  scans. It reuses an active task with that slug. Do not research names, scan
-  history, fetch Jira titles, or request approval for routine naming.
+- `--name`: preserve an exact prefixed name such as `ASTK-013_add_map_view`,
+  `ABC-123_add_map_view`, or `033_filter_map`. For a task title, read the
+  `Ticker` value from the target project's root `AGENTS.md` when present, then
+  combine it with the next three-digit number and the first three title words.
+  Numbering scans shallow `.work/` and `.work/main/` directories, including
+  legacy numeric task names. Without a ticker declaration, use the legacy
+  numeric format. An unambiguous active task with the same slug is reused.
   New names must include a descriptive slug; a numeric prefix or issue key alone
   is insufficient. Derive the title from the supplied prompt when possible.
-  For an issue-key-only request that needs its Jira title, use the Jira setup
-  reference; otherwise ask for the missing task title. Preserve existing paths.
+  Preserve existing paths.
 - `--description`: requirements from the supplied prompt, passed with safe shell
   quoting. Use the prompt directly; the workflow's spec step can refine it later.
   Omit for a project-and-name-only request.
@@ -50,8 +51,7 @@ python3 "$TASK_MANAGER_ROOT/scripts/task_init.py" --app-dir "<PROJECT_PATH>" --n
   a task-owned temporary location and remove only the temporary file you created
   after setup completes.
 - `--jira`: optional full Jira browse URL recorded unchanged as `task.jira`.
-  Omit to leave `jira: null`. Do not pass a bare issue key; the Jira setup
-  reference can provide a URL only when one was supplied or configured.
+  Omit to leave `jira: null`. Do not pass a bare issue key.
 - `--domain`: optional nonempty domain string. Examples include
   `frontend`, `backend`, and `developer-tooling`; these are non-exhaustive.
   No automatic legacy-value mapping or repository-name inference is used.
