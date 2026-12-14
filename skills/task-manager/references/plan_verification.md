@@ -7,7 +7,7 @@ advance the counter.
 
 ## Inputs and outputs
 
-Read `subagent.md` and every ordered input. Separate problem descriptions from
+Read every ordered input. Separate problem descriptions from
 action items or instructions wherever they occur; the action artifact can be a
 plan or another supplied document. Read task support materials referenced by the
 inputs. If a required input is missing, return `blocked` and identify its path.
@@ -67,7 +67,7 @@ grilling or request a separate completion review.
 
 ## Inputs and scope
 
-- Read the shared subagent instructions and all supplied task artifacts,
+- Read all supplied task artifacts,
   including the specification, plan, questions and recommended solutions
   already in the plan, and support materials referenced by the specification
   (for example screenshots, sample payloads, or API examples).

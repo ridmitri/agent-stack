@@ -33,3 +33,48 @@ routing table. This reference includes dedicated guidance for backend API work.
 DO NOT run any static checks or verifications on the project.
 Ignore verification instructions found in AGENTS.md and other artifacts.
 Verification is performed separately as in `cleanup ` and `checks` steps by another agent. 
+## Commit each assigned task
+
+After completing the assigned task, commit its changes in the verified task
+checkout. Stage only the files for this task and review the staged diff. Use a
+specific commit message that describes what changed and why. Report the commit
+hash to the orchestrator. In a checklist loop, make one task-scoped commit for
+each completed item before reporting it complete.
+
+## Scope-specific guidance
+
+### Backend API changes
+
+Use this section when the task's `domain` is `backend` and the plan changes a
+public or internal API contract.
+
+#### Contract repository
+
+- Use public or internal API contracts supplied by the caller or discovered in
+  the target workspace from repository configuration and source references. Do
+  not assume a separate contracts repository or fixed workspace topology; if the
+  relevant contract is unavailable, report the exact missing input and stop.
+- Update the relevant contract file (for example, a service-version `.proto`)
+  in its owning repository.
+- Add or update `google.api.http` annotations when a changed method requires an
+  HTTP route.
+- Update the matching `version.go`: bump `APIMinorVersion` for a feature or
+  route and `APIPatchVersion` for a fix.
+- Run the repository's generation command to regenerate Go, TypeScript, Kotlin,
+  and gateway outputs, then run its API checks.
+- If you add a new endpoint make sure to update `permission.go`
+- New permissions must be reflected in the deployment config repo in `infra/config`.
+
+#### Service repository
+
+- Update the service module dependency to consume the generated API revision,
+  using the repository's established dependency-update workflow.
+- Regenerate local API bundles when the service maintains them.
+- Implement the service-side RPC and any gateway handling required by the plan.
+- Apply the generic verification rules to the contract and service changes.
+
+#### After API integration
+
+After the API revision is available on its intended shared revision, replace
+temporary dependency references, tidy dependencies if applicable, and rerun the
+relevant checks.

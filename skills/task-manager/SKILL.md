@@ -22,7 +22,6 @@ Manage task state in `.work/<task-id>/.meta.<task-id>.yml`.
 
 ### Ochestrator - Task setup and workflow control
 
-- [references/jira.md](references/jira.md): Fetch a Jira issue, then create the local workspace (`task_jira`).
 - [references/new.md](references/new.md): Create a blank task workspace (`task_new`).
 - [references/.meta.template.yml](references/.meta.template.yml): Workflow schema and template for `.work/<task-id>/.meta.<task-id>.yml`.
 - [references/orchestrator.md](references/orchestrator.md): Design or adapt a task-specific workflow, then dispatch it with loop execution, step-state, and human-handover rules.
@@ -45,5 +44,4 @@ Manage task state in `.work/<task-id>/.meta.<task-id>.yml`.
 - [references/testing_cli.md](references/testing_cli.md): Create repeatable Bash CLI test suites with isolated fixtures, clear assertions, and safe cleanup; shared shell setup and test-running guidance.
 - [references/testing_api.md](references/testing_api.md): Extend the shared Bash guidance in `testing_cli.md` with source-grounded API contracts, curl helpers, payloads, and response assertions.
 - [references/testing_fe.md](references/testing_fe.md): Generate a source-grounded frontend manual verification checklist (`testing.md` or `testing_N.md`) with supplied testing links, not a progress or stats dashboard.
-- [references/testing_retrofit.md](references/testing_retrofit.md): Report verified code changes attributable to an explicitly requested interactive manual-testing session, without changing source, evidence, or workflow state.
 - [references/ux_checks.md](references/ux_checks.md): Prepare and execute optional interactive frontend UX verification through disposable internal pages and an available browser tool, with explicit component/API contracts and task-local evidence.
