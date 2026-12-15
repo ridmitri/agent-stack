@@ -39,15 +39,12 @@ workflow:
     inputs:
       - spec.md
       - research.md
-	  - Design workflow based on the task requirements and goal. Update the meta file.
+      - Design workflow based on the task requirements and goal. Update the meta file.
     outputs: []
     status: todo
 
 workflow_templates:
   - id: spec
-    help: >-
-      Turn a request or draft spec into spec.md. Use the existing spec scaffold when
-      task setup supplied one.
     agent: engineer
     inputs:
       - skill task-manager/references/spec.md
@@ -56,9 +53,6 @@ workflow_templates:
     status: todo
 
   - id: research
-    help: >-
-      Read spec.md and trace the relevant behavior in the source. Save the findings
-      and evidence in research.md for planning.
     agent: worker
     inputs:
       - skill task-manager/references/research.md
@@ -67,11 +61,6 @@ workflow_templates:
     status: todo
 
   - id: plan
-    help: >-
-      Write an ordered implementation checklist. Use research.md when available. If
-      planning inspects the source directly, remove that input. Use implement.md
-      alone for direct work. Add grilling only on request, before work that needs
-      its findings.
     agent: engineer
     inputs:
       - skill task-manager/references/plan.md
@@ -81,25 +70,15 @@ workflow_templates:
     status: todo
 
   - id: plan-verification
-    help: >-
-      Review plan.md against the spec before implementation. Apply corrections to
-      the plan and save decisions in plan_decisions.md. Leave dependent work pending
-      if attempts run out.
-    kind: checks
-    limit: 50
-    count: 0
     agent: engineer
     inputs:
       - skill task-manager/references/plan_verification.md
       - spec.md
       - plan.md
-    outputs: [plan.md, plan_decisions.md]
+    outputs: [spec.md, plan.md, plan_decisions.md, plan_follow_up.md]
     status: todo
 
   - id: iteration-N-iterate
-    help: >-
-      Use the next unused iteration number for N. Scope the follow-up in
-      iteration_N_spec.md. Include research.md when available and relevant.
     agent: engineer
     inputs:
       - skill task-manager/references/iterate.md
@@ -109,10 +88,6 @@ workflow_templates:
     status: todo
 
   - id: iteration-N-plan
-    help: >-
-      Build iteration_N.md from the iteration spec and relevant research. Use that
-      file and the iteration spec as inputs to the implementation loop. Prefix
-      iteration loop and check IDs with iteration-N-.
     agent: engineer
     inputs:
       - skill task-manager/references/plan.md
@@ -125,24 +100,15 @@ workflow_templates:
     status: todo
 
   - id: iteration-N-plan-verification
-    help: >-
-      Read and update iteration_N.md under the bounded plan check. Record findings
-      in plan_decisions.md before dependent implementation.
-    kind: checks
-    limit: 50
-    count: 0
     agent: engineer
     inputs:
       - skill task-manager/references/plan_verification.md
       - iteration_N_spec.md
       - iteration_N.md
-    outputs: [iteration_N.md, plan_decisions.md]
+    outputs: [iteration_N_spec.md, iteration_N.md, plan_decisions.md, iteration_N_follow_up.md]
     status: todo
 
   - id: loop-tasks
-    help: >-
-      Run the implementation checklist one item at a time after any required plan
-      verification. Use the declared plan to select work.
     kind: loop
     agent: worker
     inputs:
@@ -153,89 +119,35 @@ workflow_templates:
     outputs: []
     status: todo
 
-  - id: build_verification
-    help: >-
-      Run the project checks after implementation. Record commands and results.
-    agent: clanker
+  - id: build-verification
+    agent: worker
     inputs:
       - skill task-manager/references/checks.md
     outputs: []
     status: todo
 
   - id: quality-assessment
-    help: >-
-      Add after implementation and before project checks. Use quality_fe.md for
-      frontend work, quality_be.md for backend or infrastructure, and both for mixed
-      work.
     agent: engineer
     inputs:
       - skill task-manager/references/quality_fe.md
+      - skill task-manager/references/quality_be.md
       - spec.md
       - plan.md
     outputs: [quality_assessment.md]
-    status: todo
-
-  - id: quality-assessment-gaps
-    help: >-
-      Ask the operator to record accept, reject, or defer decisions in the
-      assessment where a decision is needed.
-    agent: null
-    kind: human
-    inputs:
-      - quality_assessment.md
-      - Record accept, reject, or defer on every task that needs a human decision. Write the chosen path into this file. You may also edit tasks; those edits will be kept.
-    outputs: [quality_assessment.md]
-    status: manual
-
-  - id: reconcile-quality
-    help: >-
-      Apply the recorded quality decisions to the assessment before remediation.
-      Preserve the operator’s edits.
-    agent: engineer
-    inputs:
-      - quality_assessment.md
-      - Require quality-assessment-gaps to be done and its decisions recorded in quality_assessment.md.
-      - |
-        Reconcile the assessment with the addressed review comments.
-        Use the current assessment as the base and keep any human edits already in it.
-        Apply every resolved item from the gaps file that is not already reflected.
-        Do not revert human edits. Do not re-open product decisions. Do not add new scope.
-    outputs: [quality_assessment.md]
-    status: todo
-
-  - id: quality-remediation
-    help: >-
-      Run the remediation checklist in the reconciled quality assessment.
-    kind: loop
-    agent: worker
-    inputs:
-      - skill task-manager/references/loop.md
-      - skill task-manager/references/implement.md
-      - spec.md
-      - quality_assessment.md
-    outputs: []
     status: todo
 
   - id: prepare-manual-testing
-    help: >-
-      Add on request after implementation and checks. Use testing_fe.md for
-      testing.md, testing_api.md for testing.sh, or a setup and validation prompt
-      for tooling. Include the spec, plan, available check evidence, and supplied
-      testing URLs. Report missing URLs. Preserve testing_env.sh and prior results.
-      Use distinct output paths for iterations.
     agent: clanker
     inputs:
-      - skill task-manager/references/testing_fe.md
+	  - skill task-manager/references/testing_fe.md
+	  - skill task-manager/references/testing_api.md
+	  - skill task-manager/references/testing_cli.md
       - spec.md
       - plan.md
-    outputs: [testing.md]
+    outputs: [testing.md, testing.sh]
     status: todo
 
   - id: manual-testing
-    help: >-
-      Give the operator the prepared artifacts and collect observed results. For
-      mixed work, run preparation records in order and list all artifacts as inputs
-      and outputs on one human record. Reuse an existing pending record.
     agent: null
     kind: human
     inputs:
@@ -245,10 +157,6 @@ workflow_templates:
     status: manual
 
   - id: ux-checks
-    help: >-
-      Use testing.md as the checklist. Start when authorized browser access is
-      available. Save updated observations and a replay script. Report missing
-      access as a blocker.
     agent: reviewer
     kind: loop
     inputs:
@@ -256,6 +164,7 @@ workflow_templates:
       - testing.md
     outputs: [testing.md, testing_replay.js]
     status: todo
+
 ---
 
 # Task orchestrator
@@ -263,8 +172,8 @@ workflow_templates:
 Run the workflow in `.meta.<task-id>.yml`. Dispatch the work to the assigned
 agent. Preserve edits and results saved by other agents or the operator.
 
-- Run unattended by default. Save blockers and end the run when work requires
-  a human decision.
+- Run unattended by default. Save blockers and continue eligible work that can
+  proceed independently. End the run when remaining work requires an operator.
 - Resolve skill references and script paths from the loaded bundle. Run scripts
   by their resolved paths.
 
@@ -295,10 +204,20 @@ agent. Preserve edits and results saved by other agents or the operator.
 
 ### Workflow Design
 
-Use `workflow_templates` as a source for workflow design.
-The workflow must include all steps necessary to achive the task goal. Use `help` field to decide if the record fits to the workflow. Do not include `help` in the .meta file. 
+Use `workflow_templates` and the execution patterns below to build a workflow
+that covers the task goal. When a template has `options`, choose the applicable
+variant and resolve its inputs and outputs into the saved record. Put worker
+instructions in the saved `inputs` or in a reference listed there.
 
 Do not include `kind: human` steps unless prompted by the operator.
+
+#### Iterations
+
+- Use the next unused iteration number for `N` and scope the follow-up in
+  `iteration_N_spec.md`. Include `research.md` in the iteration inputs when
+  available and relevant.
+- Use `iteration_N_spec.md` and `iteration_N.md` as the implementation loop's
+  spec and checklist. Prefix iteration loop and check IDs with `iteration-N-`.
 
 ## Step 2. Run records
 
@@ -330,6 +249,8 @@ Do not include `kind: human` steps unless prompted by the operator.
 
 #### Checklist loop
 
+Start implementation after any required plan verification.
+
 1. Use the named checklist or the only checklist in `inputs`. If there are
    several, use `plan.md` or report the ambiguity.
 2. Mark the next unresolved item `[-]`. Dispatch a fresh worker for that item.
@@ -339,7 +260,8 @@ Do not include `kind: human` steps unless prompted by the operator.
 
 #### Build verification
 
-- Use `checks.md` to run the declared checks. Report commands and results.
+- After implementation, use `checks.md` to run the declared checks. Report
+  commands and results.
 - Keep the record `in-progress` during repairs. Rerun the affected checks.
 
 #### Specification result
@@ -350,18 +272,52 @@ Do not include `kind: human` steps unless prompted by the operator.
 
 #### Plan verification
 
-1. Use `plan_verification.md`. Before dispatch, require `count < limit`,
-   increment `count`, and save the attempt ID.
-2. On resume, reuse the saved ID and count until the result is applied.
-3. Apply each result once. Verify its entry in `plan_decisions.md` before
-   marking the record `done`.
-4. Retry clear repairs while attempts remain. Save unresolved findings on exhaustion.
+1. Use `plan_verification.md` as a single assignment. Reserve and resume the
+   attempt through the normal dispatch protocol. For a saved plan verification
+   record with `kind: checks`, use the current template before a new dispatch.
+   Preserve the saved evidence and recover any active attempt first.
+2. Verify the updated plan, the specification, and the entry for this attempt
+   in `plan_decisions.md`. When the result names a follow-up, verify the
+   declared follow-up exists in the task folder and the moved items are absent
+   from the active checklist. The follow-up output is required only when the
+   review identifies operator blockers.
+3. Apply the result once. If verification itself is blocked, save the
+   prerequisite and evidence, and keep dependent records pending. When
+   verification completes, mark it `done` and run the remaining actionable
+   items through the normal implementation and verification records.
+4. Report the follow-up path and what the operator needs to resolve. If every
+   implementation item moved to the follow-up, leave the implementation and
+   its dependent records pending. Resume that work when the operator resolves
+   the blockers and returns the relevant items to the plan.
+
+#### Manual testing
+
+1. On request, add preparation records after implementation and checks.
+   Choose the applicable options from `prepare-manual-testing`. Put the
+   selected reference or tooling instructions first in each record's inputs.
+   Include the spec, plan, available check evidence, and supplied testing URLs.
+2. Ask the preparation worker to report missing URLs, preserve any existing
+   `testing_env.sh` and prior results, and use distinct output paths for
+   iterations. Give each preparation record a distinct ID and output path when
+   multiple options apply.
+3. Run preparation records in order for mixed work. Give the operator the
+   prepared artifacts and collect observed results through one human record.
+   List all prepared artifacts in that record's inputs and outputs. Reuse an
+   existing pending record.
+
+#### UX checks
+
+- Start when authorized browser access is available. Report missing access as
+  a blocker.
 
 ## Step 3. Finish or stop the run
 
 - When no record is eligible, report completion or the blocker and what is needed.
 - Save the blocked record, missing prerequisite, and required evidence. Preserve
   prior evidence and read the saved workflow again on the next run.
+- When publication is authorized and there are implemented changes, follow the
+  project's publication procedure. Include follow-up tasks in the PR comments
+  when posting those comments is authorized.
 
 ## Workflow schema
 
@@ -405,12 +361,9 @@ Each workflow entry is one record. The list order governs ordinary selection.
   when the step has no artifact output. Verify the output reflects the result.
 - **`status`** — Required record state. See **Record states**.
 - **`kind`** — Optional. Omit for one agent assignment. Use `loop` for
-  checklist items, `checks` for bounded plan verification, or `human` for a
-  person to act and record a result.
+  checklist items or `human` for a person to act and record a result.
 - **`parallel-run-id`** — Optional batch ID. Records with the same value run
   concurrently and complete as one batch.
-- **`limit` and `count`** — Integers for `kind: checks`. `limit` is the maximum
-  attempts and `count` starts at zero. Reserve one count per new attempt.
 - **`attemptId`** — Dispatch ID saved by the orchestrator. A retry gets a new
   ID. Resuming the same attempt reuses its ID.
 - **`result`** — Saved outcome or blocker, with evidence needed for recovery.
@@ -429,8 +382,8 @@ Each workflow entry is one record. The list order governs ordinary selection.
 
 ### Save workflow changes
 
-- Copy the records you need from `workflow_patterns`. Use `help` to
-  choose and adapt a pattern. Omit all fields starting with `_` from the saved
-  workflow.
+- Copy and adapt the records you need from `workflow_templates`. Save the
+  resolved inputs and outputs. Omit `options` and any fields starting with
+  `_` from the saved workflow.
 - Save records in dependency order. Reuse matching pending records.
 - Preserve completed records, active attempts, existing edits, and human decisions.

@@ -19,16 +19,6 @@ The objective is **strictly conservative**: eliminate unnecessary refactoring, r
 
 *If a stop condition is met: output ONLY a description of the problem and what's needed. Do NOT write code.*
 
-## Core Policy: Ultra-Conservative & Surgical Changes
-
-You operate on a **distributed monolith** with **multilayer dependencies** across services and data processing workflows. Any unnecessary change carries high risk of cascading failures.
-
-- **Zero refactoring:** NEVER refactor, reorganize, or clean up existing working code. Reject any opportunistic cleanup.
-- **Zero proactive optimization:** NEVER optimize existing queries, data structures, or execution flows unless explicitly mandated by `spec.md`.
-- **Zero creativity / Zero new abstractions:** Do NOT invent new architectural layers, generic wrappers, micro-frameworks, or bespoke helpers. Strictly copy and mimic existing patterns and conventions already established in the repository.
-- **Minimum surface area:** Every modified or added line must be strictly justified by `spec.md`. Keep the blast radius minimal. Touch the fewest lines and fewest files possible.
-- **Zero changes to adjacent code:** Do NOT modify adjacent functions, signatures, or existing call sites unless strictly required by the spec.
-
 ## Architecture Assessment (Macro Phase)
 
 Audit the change set across relevant backend layers to verify isolation, minimal blast radius, and strict pattern adherence:

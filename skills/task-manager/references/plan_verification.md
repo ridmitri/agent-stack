@@ -1,49 +1,51 @@
-# Bounded plan verification
+# Plan verification
 
-Use this worker contract for a workflow record with `kind: checks`. The
-orchestrator reserves attempts, increments `count`, handles retries and owns
-workflow status. Work on one reserved attempt only; never edit metadata or
-advance the counter.
+Review the plan and specification in one assignment before implementation.
+Read the ordered inputs and referenced task materials. The orchestrator owns
+workflow metadata and applies the result for the supplied attempt ID.
 
-## Inputs and outputs
+## Review and update
 
-Read every ordered input. Separate problem descriptions from
-action items or instructions wherever they occur; the action artifact can be a
-plan or another supplied document. Read task support materials referenced by the
-inputs. If a required input is missing, return `blocked` and identify its path.
+Check that the plan covers the specification's requirements, constraints,
+examples, and relevant edge cases. Verify assumptions, references, and
+dependencies against the available evidence. Classify each finding by the
+action it requires.
 
-Check that the action items resolve the problem and cover its constraints,
-examples, scope, consistency, necessary evidence, product-impacting decisions
-and relevant edge cases. Keep the work within the original request. Correct
-technical discrepancies such as broken references and inconsistent names in
-declared outputs. Resolve blockers in scope with the simplest conventional
-approach. For decisions with product impact, choose a simple, conservative
-resolution within the original scope. Keep the specification requirements intact. Record edge cases for follow-up instead
-of adding substantial workaround scope.
+- **Correctable discrepancy.** Fix gaps, inconsistencies, and technical errors
+  in the plan and update the specification wherever the same correction applies.
+  Keep the original requirements and scope.
+- **Operator blocker.** Identify product decisions and environment prerequisites
+  that require a human operator. Identify every plan item that depends on their
+  resolution, including indirect dependencies.
 
-Append a section to the declared task-local `plan_decisions.md`; do not replace
-existing entries or human edits. Identify the section with both the workflow
-record ID and supplied attempt ID. Log every technical finding and decision
-with evidence, classification (`technical`, `decision`, `blocker`, or `edge
-case`), affected artifact, disposition, and unresolved work. Include an explicit
-no-findings entry when nothing needs recording.
+After identifying both groups, apply the corrections and keep only actionable
+items in the active implementation checklist. Move blocked items and their
+dependent work into the declared task-local follow-up artifact. For each
+blocker, record the affected requirement, the removed work, the evidence, and
+the decision or environment change needed from the operator. Preserve prior
+entries and operator edits. Write the follow-up before removing its items from
+the plan. Create the follow-up only when there are operator blockers. If every
+item is blocked, leave a note in the plan that points to the follow-up in place
+of an actionable checklist.
+
+Append an entry to `plan_decisions.md` under the workflow record ID and attempt
+ID. Record the findings, evidence, and changes made, and reference the follow-up
+artifact when applicable. Record explicitly when there are no findings.
 
 ## Result
 
-Return exactly one structured result for the supplied attempt:
+Return one result for the supplied attempt.
 
 ```yaml
 attemptId: <reserved attempt ID>
-result: completed | continue | blocked
-findings: []
-resolved: []
-unresolved: []
+result: completed | blocked
+actionable: [] # Remaining checklist items that still need implementation
+followUp: null # Task-local artifact path when operator blockers were moved
 evidence: []
 ```
 
-Use `completed` only after all required gaps and in-scope blockers are resolved.
-Use `continue` when safe corrections are made but another verification pass is
-needed. Use `blocked` only when a required input, external prerequisite or
-out-of-scope human decision prevents safe progress. Include concrete evidence,
-changes already made, remaining gaps and a safe next action in the result and
-log. Never claim completion when the decisions log entry is absent.
+Use `completed` once the artifacts reflect the review, including when some or
+all items were moved to the follow-up. Use `blocked` when verification itself
+cannot be completed, such as when a required input is missing. In that case,
+report the missing input or prerequisite, any partial changes, and what is
+needed to finish.

@@ -28,7 +28,7 @@ Manage task state in `.work/<task-id>/.meta.<task-id>.yml`.
 ### Subagents - Workflow steps
 
 - [references/grillme.md](references/grillme.md): Conduct a requested human grilling session and record agreed findings.
-- [references/plan_verification.md](references/plan_verification.md): Verify that action items resolve the problem, and record technical findings and decisions for a bounded verification attempt.
+- [references/plan_verification.md](references/plan_verification.md): Review the plan and specification in one assignment, apply corrections, and move work that needs an operator to a task-local follow-up.
 - [references/loop.md](references/loop.md): Implement one checklist task selected and tracked by the orchestrator's `kind: loop` phase.
 - [references/checks.md](references/checks.md): Run formatting, static-analysis, build, and test checks appropriate to the changed scope and project conventions.
 - [references/cleanup.md](references/cleanup.md): Universal full-stack task cleanup guidance for tests, comments, and dead code.
