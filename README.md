@@ -2,6 +2,22 @@
 
 A set of prompts and skills for AI-assisted development.
 
+## Cloud skill setup
+
+Run the setup script on Unix after checking out agent-stack, before starting the agent.
+
+```sh
+./scripts/setup-skills.sh
+```
+
+This installs every bundle from `skills/` into `.agents/skills/` in the agent-stack checkout. To install into another existing project, pass its root directory.
+
+```sh
+./scripts/setup-skills.sh /path/to/project
+```
+
+The script uses the bundles from this checkout, including `task-manager`. It preserves bundled references and helper scripts. Reruns skip matching bundles and report conflicts with existing project-local bundles.
+
 ## Task Manager
 
 The Task Manager skill implements an orchestrator pattern. Its core idea is to use CI pipeline design for a multi-step task workflow.
