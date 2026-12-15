@@ -21,7 +21,7 @@ In practice, that means:
 1. Open a chat window
 2. Drag and drop the metadata file
 3. Type `run full flow`
-4. The orchestrator runs all tasks defined in the default template `.meta.template.yml`
+4. The orchestrator runs the records in the saved `workflow` list
 
 ### Key features
 

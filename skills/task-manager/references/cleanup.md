@@ -12,7 +12,7 @@ Strategy to separate useful tests:
    - Inspect branch diff against base.
    - Do not touch unrelated historical tests unless the branch changed them.
 2. Classify each test by value.
-   - Across all layers, keep tests that protect data transformations, state transitions, filtering logic, or other behavior not covered elsewhere. Remove tests that are demonstrably redundant.
+   - Across all layers, keep tests that protect data transformations, state transitions, filtering logic, or other behavior not covered elsewhere.
    - Preserve tests when their value or equivalent coverage is uncertain, including tests of user-facing components and service integrations.
 3. Edit only test files.
    - No production refactors.
@@ -30,4 +30,5 @@ Remove only comments that are clearly agent-added narration of the code or low-i
 ## Remove Dead Code
 
 1. Identify unused functions or other code in any affected layer. Trace production entry points, callers, exports, configuration, and dynamic or framework uses before deleting a candidate.
-2. Test-only use is not production use, but preserve public APIs, side effects, and candidates whose production reachability is uncertain. Remove only confirmed dead code and directly obsolete tests.
+2. Test-only use is not production use - function/class/object that is only used by a test runner is dead and must be removed.
+3. Preserve public APIs, side effects, and candidates whose production reachability is uncertain. Remove only confirmed dead code and directly obsolete tests.

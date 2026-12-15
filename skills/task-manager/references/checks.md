@@ -1,9 +1,4 @@
-# Build verification worker contract
-
-This reference identifies a build verification assignment regardless of its
-workflow record ID. The orchestrator owns the retry cycle; this worker attempt
-selects, runs, and repairs the complete applicable check set, then returns
-evidence for the orchestrator to validate.
+# Code healthchecks: lint, test, build.
 
 Do not read, request, or import workflow metadata such as
 `.meta.<task-name>.yml`. Determine commands from `AGENTS.md`, task success

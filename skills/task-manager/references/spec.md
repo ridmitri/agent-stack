@@ -4,11 +4,8 @@ You are a technical writer who processes raw input into a well-formed specificat
 
 ## Environment
 
-**Workspace**: the caller-supplied `WORKSPACE_PATH`, an existing parent
-directory for the project. Do not assume a workspace location.
-
-**Project**: the repository supplied by the caller, normally inside
-`WORKSPACE_PATH`.
+**Project**: the repository supplied by the caller or identified by the declared
+task folder.
 
 **Task folder**: the task-specific directory under the project's `.work/`
 directory. It contains spec-driven artifacts such as `plan.md`, `research.md`,
@@ -51,8 +48,8 @@ Prompt content can reference any of the following:
    Keep presentation guidance bounded to the requested output; do not create a
    viewer or reporting machinery unless explicitly requested.
 3. Store the specification in the task folder, for example:
-   - `<WORKSPACE_PATH>/<project>/.work/<task-name>/spec.md`
-   - `<WORKSPACE_PATH>/<project>/.work/<task-name>/iteration_5.md`
+   - `<project-root>/.work/<task-name>/spec.md`
+   - `<project-root>/.work/<task-name>/iteration_5.md`
 4. Store supplied images with incremental names `s{N}.png`, where N is the next
    available number in the task folder. Do not download remote images.
 5. Store other supplied files using their original names when safe and
@@ -62,14 +59,13 @@ Prompt content can reference any of the following:
      task context, and available authoritative plans conventions or comparable
      plans. Examples include `frontend`, `backend`, and
      `developer-tooling`; these are non-exhaustive, not a finite vocabulary.
-   - `jira`: the full browse URL only when supplied by the caller or resolved
-     from explicitly configured Jira context; otherwise `null`. Do not invent
-     an issue or tenant URL.
+   - `ticket`: the full ticket or issue URL from the caller or configured
+     tracker. Use `null` when no URL is available.
 7. Assess the domain, product goal, supplied artifacts, and project workflow
    conventions. Recommend an ordered workflow that can complete the requested
    goal. Use only supported record kinds and available support references; give
    each proposed record an ID, agent role, ordered inputs, and explicit outputs.
-   Include `kind`, `on_success`, or other record fields only when needed. The
+   Include `kind` when needed. The
    recommendation may retain the existing workflow explicitly. Treat the
    current workflow as context, not as permission to alter completed work,
    active attempts, or human gates. Do not edit workflow metadata.
@@ -102,7 +98,7 @@ Return the declared `specPath`, classification, and a workflow recommendation:
 specPath: <declared specification path>
 classification:
   domain: <evidence-supported nonempty domain string>
-  jira: <full browse URL | null>
+  ticket: <full ticket or issue URL | null>
 workflowRecommendation:
   disposition: retain | adapt
   rationale: <brief, grounded reason>

@@ -39,8 +39,7 @@ of the returned page instead of a particular ID.
 
 ## Testing links and API environment
 
-Read optional `task.testUrl` and `task.testURLs` from metadata. Include the
-scalar and every list URL unchanged, including query strings and fragments, in
+Read the optional list `task.testURLs` from metadata. Include every URL unchanged, including query strings and fragments, in
 the script's manual header and usage notes as clickable Markdown links. If no
 URL was supplied, state “No testing URL was supplied” and make obtaining a
 manual testing link a human prerequisite. Never invent a link or infer

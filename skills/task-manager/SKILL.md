@@ -6,10 +6,9 @@ allow_implicit_invocation: true
 
 # Task manager
 
-The host resolves task-manager reference inputs against this loaded bundle,
-regardless of the current directory. Shell examples use `TASK_MANAGER_ROOT` for
-this bundle's root, not a fixed source or installation path. Local setup requires
-an explicit existing `WORKSPACE_PATH`; projects, task artifacts, tools,
+The host resolves task-manager references and bundled script paths against this
+loaded bundle. Local setup uses the current directory as the workspace.
+Projects, task artifacts, tools,
 credentials, and services remain caller/host inputs. Optional capabilities must
 stop safely when unavailable.
 
@@ -23,17 +22,16 @@ Manage task state in `.work/<task-id>/.meta.<task-id>.yml`.
 ### Ochestrator - Task setup and workflow control
 
 - [references/new.md](references/new.md): Create a blank task workspace (`task_new`).
-- [references/.meta.template.yml](references/.meta.template.yml): Workflow schema and template for `.work/<task-id>/.meta.<task-id>.yml`.
-- [references/orchestrator.md](references/orchestrator.md): Design or adapt a task-specific workflow, then dispatch it with loop execution, step-state, and human-handover rules.
+- [references/orchestrator.md](references/orchestrator.md): Run and adapt workflows. The frontmatter contains the starter metadata and workflow patterns.
+- [references/operator.md](references/operator.md): Use for interactive operator requests, decisions, handovers, and optional reports. An unattended run uses the orchestrator directly.
 
 ### Subagents - Workflow steps
 
 - [references/grillme.md](references/grillme.md): Conduct a requested human grilling session and record agreed findings.
-- [references/plan_verification.md](references/plan_verification.md): Verify that action items resolve the problem, record technical findings and decisions, and retain the legacy interview contract for saved workflows.
+- [references/plan_verification.md](references/plan_verification.md): Verify that action items resolve the problem, and record technical findings and decisions for a bounded verification attempt.
 - [references/loop.md](references/loop.md): Implement one checklist task selected and tracked by the orchestrator's `kind: loop` phase.
 - [references/checks.md](references/checks.md): Run formatting, static-analysis, build, and test checks appropriate to the changed scope and project conventions.
 - [references/cleanup.md](references/cleanup.md): Universal full-stack task cleanup guidance for tests, comments, and dead code.
-- [references/worktree_eject.md](references/worktree_eject.md): Push the task branch, verify its GitLab merge request to main, and safely remove its assigned worktree.
 - [references/implement.md](references/implement.md): Implement a plan or iteration within scope, with backend API guidance when applicable.
 - [references/iterate.md](references/iterate.md): Create the next scoped `iteration_N_spec.md` from a required user prompt and task research.
 - [references/plan.md](references/plan.md): Create an implementation plan from task requirements and scoped system research.

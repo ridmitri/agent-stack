@@ -6,9 +6,9 @@ assignment in their record inputs. Keep each prompt focused on its task.
 ## Files
 
 - `SKILL.md` selects the task-manager references.
-- `references/orchestrator.md` owns workflow design, dispatch, recovery, state,
-  and optional workflow patterns.
-- `references/.meta.template.yml` defines task metadata and a starter workflow.
+- `references/orchestrator.md` defines how to run workflows. Its frontmatter
+  starts with `task` and `workflow` for the initializer, followed by
+  `workflow_patterns` for composing workflows.
 - Files in `references/` define task setup or one kind of assigned work.
 - `scripts/` contains the local initializer and supporting tools.
 
@@ -24,18 +24,17 @@ Recover clear failures using saved evidence, and stop with the specific action
 needed when a decision or missing prerequisite prevents progress. Each completed
 implementation item gets its own detailed commit describing what changed and why.
 
-Task names use the target repository's `Ticker` from its root `AGENTS.md` when
-available. Numbering includes archived and legacy task folders. Without a ticker,
-the initializer uses the existing numeric prefix format. Task initialization
-records an optional full Jira browse URL in metadata. It does not import Jira
-issues.
+For a task title, the initializer allocates the next number for the repository's
+`Ticker` in its root `AGENTS.md`. Numbering includes active and archived tasks
+with that ticker. Supply an exact ticker-prefixed task name to bypass allocation.
+Task initialization can store a ticket or issue URL in `task.ticket`.
 
 ## Bundle and runtime
 
-Resolve skill references inside the loaded bundle, regardless of the current
-directory. Shell examples use `TASK_MANAGER_ROOT` for that bundle. The
-initializer requires an existing `WORKSPACE_PATH` and creates only task metadata
-and the initial spec. Host tools, repositories, credentials, services, and
+Resolve skill references and script paths inside the loaded bundle, regardless
+of the current directory. Invoke bundled scripts by their resolved paths. The
+initializer treats the current directory as the workspace and creates only task
+metadata and the initial spec. Host tools, repositories, credentials, services, and
 project dependencies are runtime inputs. Report an unavailable prerequisite
 when an operation needs it.
 

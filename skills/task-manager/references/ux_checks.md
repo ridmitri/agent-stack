@@ -5,12 +5,13 @@ Use playwright-cli to perform checks in the browser.
 ## Input
 
 - Manual testing artifact, e.g. `testing.md`, `testing_N.md` for ordered iteration.
-- optional: task metadata file with `testUrl` field.
+- Optional task metadata containing a `testURLs` list.
 
 ## Operating guidelines
 
-Check task metadata file and make sure `testUrl` is accessible.
-If the url is not accessible, use project setup instructions to spin up a dev server and access the dev app url. If it is still not accessible, stop and report failure.
+- Verify that the relevant URL from `task.testURLs` is accessible.
+- If no relevant URL is accessible, try the project's documented local setup.
+  Report the blocker if the dev app is still inaccessible.
 
 ## Persist verification for replay
 

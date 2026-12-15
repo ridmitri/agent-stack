@@ -28,7 +28,7 @@ tests or claim manual verification passed.
 
 ## Testing links & URLs
 
-Read optional `task.testUrl` (one URL) and `task.testURLs` (a URL list) from the
+Read the optional list `task.testURLs` from the
 `task` section supplied in the dispatch payload. If supplied, integrate these
 exact URLs directly into the verification steps as Markdown links. Retain exact
 query strings and fragments. Do not invent a testing link; if no URL was supplied

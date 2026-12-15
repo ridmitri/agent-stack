@@ -6,15 +6,12 @@ start the workflow.
 
 ## Resolve the bundle and workspace
 
-The host must resolve each task-manager reference input to a file in the loaded
-`task-manager` bundle. For shell examples, set `TASK_MANAGER_ROOT` to the absolute
-path of that loaded bundle directory (the directory containing `SKILL.md`); do
-not assume a source checkout or installation location. Resolve bundled templates
-and scripts relative to their own files.
+- Resolve `scripts/task_init.py` relative to the loaded `task-manager` bundle's
+  `SKILL.md`. Pass the resolved absolute script path to Python. The initializer
+  locates its own template relative to the script.
 
-Set `WORKSPACE_PATH` to an existing workspace directory containing the target
-project. This value is required; there is no default workspace. The project may
-be supplied relative to `WORKSPACE_PATH` or as an absolute path inside it.
+- Run from the project root or from a directory containing the project. The
+  working directory is the workspace boundary.
 
 ## Initialize
 
@@ -27,18 +24,17 @@ repository instructions.
 Run the local initializer once:
 
 ```bash
-python3 "$TASK_MANAGER_ROOT/scripts/task_init.py" --app-dir "<PROJECT_PATH>" --name "<TASK_NAME_OR_TITLE>"
+python3 "<ABSOLUTE_PATH_TO_TASK_INIT.py>" --app-dir "<PROJECT_PATH>" --name "<TASK_NAME_OR_TITLE>"
 ```
 
-- `--app-dir`: project path relative to `WORKSPACE_PATH`, or its absolute path.
-  Omit only when running inside the target repository.
+- `--app-dir`: relative or absolute path at or below the working directory.
+  Omit only when running from the target repository root.
 - `--name`: preserve an exact prefixed name such as `ASTK-013_add_map_view`,
-  `ABC-123_add_map_view`, or `033_filter_map`. For a task title, read the
-  `Ticker` value from the target project's root `AGENTS.md` when present, then
-  combine it with the next three-digit number and the first three title words.
-  Numbering scans shallow `.work/` and `.work/main/` directories, including
-  legacy numeric task names. Without a ticker declaration, use the legacy
-  numeric format. An unambiguous active task with the same slug is reused.
+  `ABC-123_add_map_view`. For a task title, read the `Ticker` from the target
+  project's root `AGENTS.md` and combine it with the next three-digit number
+  and the first three title words. Scan `.work/` and `.work/main/` for the same
+  ticker. Reuse an unambiguous active match. If the project has no ticker,
+  require an exact ticker-prefixed name.
   New names must include a descriptive slug; a numeric prefix or issue key alone
   is insufficient. Derive the title from the supplied prompt when possible.
   Preserve existing paths.
@@ -50,11 +46,10 @@ python3 "$TASK_MANAGER_ROOT/scripts/task_init.py" --app-dir "<PROJECT_PATH>" --n
   instead of passing a long `--description` argument. Keep temporary imports in
   a task-owned temporary location and remove only the temporary file you created
   after setup completes.
-- `--jira`: optional full Jira browse URL recorded unchanged as `task.jira`.
-  Omit to leave `jira: null`. Do not pass a bare issue key.
+- `--ticket`: full ticket or issue URL recorded as `task.ticket`. Omit to leave
+  `ticket: null`.
 - `--domain`: optional nonempty domain string. Examples include
   `frontend`, `backend`, and `developer-tooling`; these are non-exhaustive.
-  No automatic legacy-value mapping or repository-name inference is used.
   Omission leaves `task.domain: null` for later classification from task context;
   explicitly blank input is rejected. No plans checkout or service is required.
 
@@ -63,24 +58,26 @@ numbered `speed_up_new` task without any source-control calls.
 
 ## Creation contract
 
-The script creates `.work/<task-name>/.meta.<task-name>.yml` first, from the
-skill's bundled `.meta.template.yml`, closes it, and prints a flushed `META_READY`
-line with its absolute path, created/preserved status, and elapsed milliseconds.
-Then it creates `.work/<task-name>/spec.md` with the task title and paths, plus
-`## Description` only when supplied. Remote image references stay in the prompt;
-when no usable URL exists, supply an image description. Do not download images.
+The initializer fills in `task` and `workflow` from the frontmatter in
+`orchestrator.md`. It creates two files, in this order.
 
-Only those two output files are created by the initializer. Existing files are
-preserved on rerun. The metadata contains resolved project, task, planned branch
-name, explicit domain or null, the caller-supplied full Jira URL or null, and
+1. `.work/<task-name>/.meta.<task-name>.yml`, with only `spec` and `research`
+   in the workflow, both `todo`. It prints `META_READY` after writing the file.
+2. `.work/<task-name>/spec.md`, with the title, paths, and any supplied
+   description. It prints `SPEC_READY` after writing the file.
+
+The workflow writes `research.md` when the `research` step runs. Keep image
+references in the prompt. Describe images that lack a usable URL.
+
+Existing files are preserved on rerun. The metadata contains the resolved
+project, task, planned branch, domain or null, supplied ticket URL or null, and
 absolute paths for `activeTaskDirectory`, `activeTaskMetadata`, and
 `agentWorkingDirectory`; `branchName` does not claim a branch exists.
 `worktreeName` starts as `null`; setup does not create or infer a worktree. When
 a worktree is assigned, the orchestrator records its actual manager identity and
-working directory. Successful ejection removes `worktreeName` while retaining
-`branchName`. Metadata write errors fail setup, rather than producing a success
-warning. The helper refuses missing or invalid `WORKSPACE_PATH`, projects outside
-that workspace, and unsafe task output locations before writing.
+working directory. Metadata write errors fail setup rather than producing a success
+warning. The helper rejects projects outside the working directory and unsafe
+task output locations before writing.
 
 Report the `META_READY` path as soon as the command returns. The initializer's
 created/preserved results are sufficient proof; do not add directory listings,

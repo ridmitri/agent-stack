@@ -3,7 +3,6 @@
 
 import argparse
 import json
-import os
 import re
 import time
 from pathlib import Path
@@ -16,52 +15,30 @@ def title_slug(title):
     return "_".join(words)
 
 
-def workspace_root():
-    configured = os.environ.get("WORKSPACE_PATH")
-    if not configured:
-        raise ValueError("Set WORKSPACE_PATH to an existing workspace directory")
-    workspace = Path(configured).expanduser().resolve()
-    if not workspace.is_dir():
-        raise ValueError("WORKSPACE_PATH must name an existing directory")
-    return workspace
-
-
-def resolve_project(app_dir=None, out_dir=None):
-    workspace = workspace_root()
-    if out_dir:
-        target = Path(out_dir).resolve()
-        if target.parent.name != ".work":
-            raise ValueError("--out-dir must be <project>/.work/<task-name>")
-        project = target.parent.parent
-    elif app_dir:
-        project = (workspace / app_dir).resolve()
-    else:
-        project = Path.cwd().resolve()
-        # Locate a repository root with local filesystem reads only.
-        while project != workspace and workspace in project.parents:
-            if (project / ".git").exists():
-                break
-            project = project.parent
-    if workspace not in project.parents or not project.is_dir():
-        raise ValueError("Supply --app-dir for an existing project inside the workspace")
+def resolve_project(workspace, app_dir):
+    if app_dir is None and not (workspace / ".git").exists():
+        raise ValueError("Supply --app-dir or run from the project root")
+    project = (workspace / (app_dir or ".")).resolve()
+    if not project.is_dir() or (project != workspace and workspace not in project.parents):
+        raise ValueError("--app-dir must name an existing directory at or below the working directory")
     if "ignore" in project.relative_to(workspace).parts:
         raise ValueError("Folders named ignore must be ignored")
-    return workspace, project
+    return project
 
 
 def validate_name(name):
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name) or name == "ignore":
-        raise ValueError("Task names must contain only letters, digits, underscores or hyphens")
+    if not re.fullmatch(r"[A-Z][A-Z0-9]*-\d+_[A-Za-z0-9][A-Za-z0-9_-]*", name):
+        raise ValueError("Use a ticket prefix and descriptive suffix, e.g. ABC-123_fix_map")
     return name
 
 
-def validate_jira_url(value):
+def validate_ticket_url(value):
     if value is None:
         return None
     parsed = urlsplit(value)
-    if (parsed.scheme.lower() != "https" or not parsed.netloc or parsed.username
-            or parsed.password or not re.search(r"(?:^|/)browse/[A-Z][A-Z0-9]*-\d+/?$", parsed.path)):
-        raise ValueError("--jira requires a full HTTPS Jira browse URL")
+    if (parsed.scheme not in {"http", "https"} or not parsed.hostname
+            or parsed.username is not None or any(char.isspace() for char in value)):
+        raise ValueError("--ticket requires a full HTTP or HTTPS ticket URL")
     return value
 
 
@@ -90,12 +67,13 @@ def task_name(project, title=None):
     if not title:
         raise ValueError("Supply --name with a task name or title")
     work = project / ".work"
-    if re.fullmatch(r"(?:\d+|[A-Z][A-Z0-9]*-\d+)", title) and not (work / title).is_dir():
-        raise ValueError("New task names need a descriptive suffix, e.g. ABC-123_fix_map or 001_fix_map")
     if re.match(r"^(?:\d+|[A-Z][A-Z0-9]*-\d+)(?:_|$)", title):
         return validate_name(title)
     slug = title_slug(title)
     ticker = project_ticker(project)
+    if not ticker:
+        raise ValueError("Supply an exact task name or declare a Ticker in the project's AGENTS.md")
+    task_pattern = re.compile(rf"{re.escape(ticker)}-(\d+)_(.+)")
     numbers = []
     matches = []
     # Shallow scans only: active tasks and the archive influence numbering.
@@ -103,13 +81,7 @@ def task_name(project, title=None):
         if not parent.is_dir():
             continue
         for entry in parent.iterdir():
-            match = re.match(r"^(\d+)_(.+)$", entry.name)
-            if ticker:
-                ticker_match = re.match(
-                    rf"^{re.escape(ticker)}-(\d+)_(.+)$", entry.name
-                )
-                if ticker_match:
-                    match = ticker_match
+            match = task_pattern.fullmatch(entry.name)
             if entry.is_dir() and match:
                 numbers.append(int(match[1]))
                 if parent == work and match[2] == slug:
@@ -119,8 +91,7 @@ def task_name(project, title=None):
     if matches:
         return matches[0]
     next_number = max(numbers, default=0) + 1
-    prefix = f"{ticker}-" if ticker else ""
-    return f"{prefix}{next_number:03d}_{slug}"
+    return f"{ticker}-{next_number:03d}_{slug}"
 
 
 def create_file(path, content):
@@ -140,7 +111,18 @@ def validate_domain(domain):
     return domain
 
 
-def initialize_metadata(project, name, workspace, jira_url=None, domain=None, started=None):
+def read_metadata_template():
+    reference = Path(__file__).resolve().parent.parent / "references/orchestrator.md"
+    opening, _, remainder = reference.read_text(encoding="utf-8").partition("\n")
+    frontmatter, closing, _ = remainder.partition("\n---\n")
+    template, patterns, _ = frontmatter.partition("\nworkflow_patterns:\n")
+    if (opening != "---" or not closing or not patterns
+            or not template.startswith("task:\n") or "\nworkflow:\n" not in template):
+        raise ValueError(f"Expected task and workflow before workflow_patterns in {reference}")
+    return template.rstrip() + "\n"
+
+
+def initialize_metadata(project, name, workspace, ticket_url=None, domain=None, started=None):
     domain = validate_domain(domain)
     name = validate_name(name)
     folder = project / ".work" / name
@@ -155,18 +137,17 @@ def initialize_metadata(project, name, workspace, jira_url=None, domain=None, st
     if meta.exists():
         status = "preserved"
     else:
-        template = Path(__file__).resolve().parent.parent / "references/.meta.template.yml"
-        content = template.read_text(encoding="utf-8")
+        content = read_metadata_template()
         values = {
             "<projectPath>": project.relative_to(workspace).as_posix(),
             "<taskName>": name,
             "<branchName>": name,
             "<domain>": domain,
+            "<ticket>": ticket_url,
             "<absoltePathToTaskFolder/.meta.taskId.yml>": str(meta.resolve()),
             "<absoltePathToTaskFolder>": str(folder.resolve()),
             "<absoltePathToProject>": str(project.resolve()),
         }
-        values["<jira>"] = jira_url
         # Longer placeholders first so overlapping tokens cannot leave a suffix.
         for placeholder, value in sorted(values.items(), key=lambda item: len(item[0]), reverse=True):
             content = content.replace(placeholder, json.dumps(value))
@@ -177,8 +158,8 @@ def initialize_metadata(project, name, workspace, jira_url=None, domain=None, st
 
 
 def blank_spec(workspace, project, name, description=None):
-    content = (f"# {name}\n\nWORKSPACE_PATH={workspace}\n"
-               f"PROJECT_PATH={project.relative_to(workspace).as_posix()}\nTASK_NAME={name}\n")
+    content = (f"# {name}\n\n- Workspace: `{workspace}`\n"
+               f"- Project: `{project}`\n")
     if description:
         content += f"\n## Description\n\n{description.strip()}\n"
     return content
@@ -187,19 +168,20 @@ def blank_spec(workspace, project, name, description=None):
 def main():
     started = time.monotonic()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app-dir", help="Project path relative to the workspace, or absolute")
+    parser.add_argument("--app-dir", help="Project path at or below the working directory")
     parser.add_argument("--name", required=True, help="Exact prefixed name, or a short task title")
     parser.add_argument("--description", help="Requirements supplied by the user")
     parser.add_argument("--description-file", type=Path, help="Read supplied requirements after metadata is ready")
-    parser.add_argument("--jira", help="Full Jira browse URL recorded in task metadata")
+    parser.add_argument("--ticket", help="Full ticket or issue URL recorded in task metadata")
     parser.add_argument("--domain", help="Optional task domain; omitted domains remain null")
     args = parser.parse_args()
     try:
-        workspace, project = resolve_project(args.app_dir)
+        workspace = Path.cwd().resolve()
+        project = resolve_project(workspace, args.app_dir)
         name = task_name(project, title=args.name)
-        jira_url = validate_jira_url(args.jira.strip()) if args.jira else None
+        ticket_url = validate_ticket_url(args.ticket)
         folder = initialize_metadata(
-            project, name, workspace, jira_url=jira_url, domain=args.domain, started=started)
+            project, name, workspace, ticket_url=ticket_url, domain=args.domain, started=started)
         description = (args.description_file.read_text(encoding="utf-8")
                        if args.description_file else args.description)
         spec = folder / "spec.md"

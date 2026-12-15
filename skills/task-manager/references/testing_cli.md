@@ -6,7 +6,7 @@ Use this contract for repeatable Bash scripts that test CLI programs against iso
 
 Create a runnable script only when the task requests manual test preparation. Read the task specification, plan, final implementation, available check and cleanup evidence, and current command behavior. Derive expectations from current source and requirements; verify historical assertions before reuse.
 
-Scripts prepare fixtures and report observations, without changing product source or workflow metadata or claiming a person ran the tests. Keep durable notes, scripts, and evidence in the task artifacts. Store disposable builds, homes, logs, and fixtures under `$WORKSPACE_PATH/.agents/artifacts/` or an explicitly configured task artifact directory, outside the task artifacts.
+Scripts prepare fixtures and report observations, without changing product source or workflow metadata or claiming a person ran the tests. Keep durable notes, scripts, and evidence in the task artifacts. Store disposable builds, homes, logs, and fixtures under `.agents/artifacts/` under the session workspace or an explicitly configured task artifact directory, outside the task artifacts.
 
 ## Isolation and setup
 
