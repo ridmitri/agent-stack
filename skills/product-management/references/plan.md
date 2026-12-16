@@ -4,7 +4,9 @@ This file is the product-management protocol for the consuming
 project’s `docs/plan.md`.
 
 When a plan is active, the consuming project’s `docs/plan.md` is the
-delivery list. Produce and operate that list from this protocol.
+delivery list. Produce and operate that list from this protocol. A
+sibling `docs/backlog.md` protocol lives in
+[references/backlog.md](backlog.md).
 
 Each plan item is one workable, user-visible capability with verifiable
 acceptance. The product entry point per item is `docs/<item-id>/spec.md`.
@@ -14,6 +16,9 @@ acceptance. The product entry point per item is `docs/<item-id>/spec.md`.
 ```text
 Implement the next item in docs/plan.md.
 ```
+
+This prompt reads `docs/plan.md` only. Do not run it against
+`docs/backlog.md`.
 
 ## Plan format
 
@@ -26,11 +31,13 @@ Keep one ordered list in `docs/plan.md`. Each item:
 ```
 
 - Markers, checkbox first: `[ ]` open, `[-]` claimed, `[x]` done, `[~]` canceled.
-- Use `Depends on: none` when there are no dependencies.
+- Use `Depends on: none` when there are no dependencies. Plan `Depends on:`
+  refers to plan item IDs, not backlog IDs.
 - For a blocked item, prefix the title with `**BLOCKED**` and add a `Blocker:`
   field with a short explanation and a link to that item’s `spec.md#blocker`.
   Keep the item in place. Blocked items stay `[ ]`.
-- Item ID: three kebab-case words, never reused. That ID is the folder name
+- Item ID: three kebab-case words, never reused across whichever of
+  `docs/plan.md` and `docs/backlog.md` exist. That ID is the folder name
   under `docs/`. Before a claim, refer to items by this ID.
 - Branch slug: the same three words in snake case, prefixed with the consuming
   project’s ticker and the number allocated at claim time:
@@ -69,7 +76,8 @@ link after the item folder is deleted.
 
 The next item is the first `[ ]` line, from top to bottom, with no blocker
 and with all dependencies marked `[x]` or `[~]`. If none qualify, report
-what holds each open item.
+what holds each open item. This selection reads `docs/plan.md` only. It
+does not wait on a backlog line.
 
 ## Follow-up during execution
 
@@ -79,7 +87,8 @@ already a plan item and is not already in-scope content of the current item’s
 delivery work are still follow-up. Specify follow-up under the consuming
 project’s `docs/`. Do not leave it only in chat or outside `docs/`. General
 insert, cancel, and reopen during plan maintenance are not this duty; those
-stay in **Maintaining the plan**.
+stay in **Maintaining the plan**. This duty reads `docs/plan.md` only and
+stays plan-only.
 
 - Assess every line in `docs/plan.md` (open `[ ]`, claimed `[-]`, done `[x]`,
   canceled `[~]`), not only the item in progress. Already-covered work does
