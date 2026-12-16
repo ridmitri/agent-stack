@@ -22,10 +22,13 @@ Use only the prefixes in this table. Do not invent other letter codes (for examp
 - When feature or system-design documents are used, number them with sequential integers starting at 1: `F1`, `S1`.
 - Plan items are not numbered with letter prefixes. Informal notes live in the item folder and have no ID prefix. Owner outcomes use a `Decision` heading in that item’s `spec.md`, not a letter prefix.
 
+Follow-up discovered while executing a plan item is not a new letter prefix. It is an ordinary plan item (three kebab-case words and `docs/<item-id>/`) or an update to an existing folder-bearing item’s spec.
+
 **Terms that are not ID prefixes**
 
 - **DAG** — directed acyclic graph of plan-item dependencies. Write ``Depends on: `create-team-workspace` ``, not a letter-prefixed ID.
 - **spec** and **plan** — ordinary words, not ID prefixes.
+- **pull request** — ordinary wording, not an ID prefix.
 
 ## Project structure
 
@@ -81,4 +84,4 @@ A claimed item’s dependencies are already `[x]` or `[~]`. Open items, includin
   - Acceptance: users in multiple workspaces can switch between them.
 ```
 
-`Depends on:` is the DAG. Branch slugs and how to maintain this list are in [references/plan.md](plan.md).
+`Depends on:` is the DAG. When follow-up is DAG-relevant, `Depends on:` may be updated in either direction. Insertion order, next-item selection, and claimed-marker restore are in [references/plan.md](plan.md). Branch slugs and how to maintain this list are also there.

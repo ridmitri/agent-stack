@@ -10,7 +10,7 @@ The ordered list in `docs/plan.md`, each item’s `docs/<item-id>/spec.md`, opti
 
 ## Operational guide
 
-1. Identify blockers from the gaps-and-conflicts list, durable documents, and current code. A blocker is an external precondition that prevents implementing that item.
+1. Identify blockers from the gaps-and-conflicts list, durable documents, and current code. A blocker is an external precondition that prevents implementing that item. Discovering an external precondition while executing an item uses this same mark protocol, including on the current item. When the discovery is a DAG dependency rather than an external precondition, follow [plan.md](plan.md). Do not invent a follow-up ID type for blockers.
 
 2. Mark the affected item. Leave the marker `[ ]`. Prefix the title with `**BLOCKED**`. Add a `Blocker:` field with a short explanation and a link to that item’s `spec.md#blocker`. Write the `#blocker` section in `docs/<item-id>/spec.md`.
 
