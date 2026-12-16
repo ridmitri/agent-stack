@@ -1,16 +1,26 @@
 # Specify blockers
 
-Only call this prompt after the roadmap is prepared.
+Only call this prompt after the consuming project’s `docs/plan.md` exists.
+
+Blockers are a state of a plan item, not a separate ID type. Keep the affected item in place.
 
 ## Required input
 
-In order to identify blockers the DAG of Milestones in the Roadmap must be established.
+The ordered list in `docs/plan.md`, each item’s `docs/<item-id>/spec.md`, optional durable feature and system-design documents, and the current code.
 
 ## Operational guide
 
-1. Identify the next unchecked Milestone
-	- analyze the DAG if multiple milestones can be executed in parallel
-2. Identify Blockers
-	- For the M01 Check the Gaps and Conflicts
-	- For further milestones, check all durable docs and existing code
-3. Add Blockers on top of the requirements list with the same formatting
+1. Identify blockers from the gaps-and-conflicts list, durable documents, and current code. A blocker is an external precondition that prevents implementing that item.
+
+2. Mark the affected item. Leave the marker `[ ]`. Prefix the title with `**BLOCKED**`. Add a `Blocker:` field with a short explanation and a link to that item’s `spec.md#blocker`. Write the `#blocker` section in `docs/<item-id>/spec.md`.
+
+```text
+[ ] - **BLOCKED** Switch workspace context, [references](./switch-workspace-context/spec.md)
+  - ID: `switch-workspace-context` · Depends on: `invite-workspace-member`
+  - Blocker: identity provider must support multi-membership; see [blocker](./switch-workspace-context/spec.md#blocker).
+  - Acceptance: users in multiple workspaces can switch between them.
+```
+
+3. Work a blocked item only when the prompt names it. For a decision, write the options in the item spec, ask the owner, and record the outcome under `Decision`. Define any acceptance criteria that depended on the outcome.
+
+4. When the blocker is resolved, remove `**BLOCKED**` from the title and delete the `Blocker:` field. Keep the item in the same position.
