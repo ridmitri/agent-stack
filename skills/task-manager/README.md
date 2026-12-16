@@ -8,7 +8,7 @@ assignment in their record inputs. Keep each prompt focused on its task.
 - `SKILL.md` selects the task-manager references.
 - `references/orchestrator.md` defines how to run workflows. Its frontmatter
   starts with `task` and `workflow` for the initializer, followed by
-  `workflow_patterns` for composing workflows.
+  `workflow_templates` for composing workflows.
 - Files in `references/` define task setup or one kind of assigned work.
 - `scripts/` contains the local initializer and supporting tools.
 
