@@ -69,6 +69,25 @@ Rules:
 - NEVER propose tasks that refactor, clean up, or optimize existing working code.
 - Tasks must ONLY revert scope creep, eliminate over-abstraction, fix safety/leak bugs, and align new code with existing repository conventions.
 - Keep every task surgical and granular with minimum blast radius.
+- Surgical scope and the nested non-checkbox fields in this schema remain
+  under each task. They do not override the simple-plan collapse below.
+
+Reuse the loop-contract definitions of first-order vs nested second-order
+items from `orchestrator.md` and `loop.md`. A first-order item is a top-level
+`- [ ]` / `[-]` / `[x]` line. A nested second-order checklist is child lines
+that themselves use those checkbox markers. Nested non-checkbox fields in
+this schema (`**Affected files:**`, `**Concrete changes:**`,
+`**Dependencies:**`, `**Existing pattern/reference:**`) are not second-order
+checklists.
+
+Before emitting a first-order checklist in `quality_assessment.md`, count the
+coherent work entries (the `- [ ] **Task:**` items that would otherwise be
+first-order) and the unique files those entries would change. If there are
+at most 5 entries and at most 10 unique files, emit one first-order
+`- [ ] **Task:**` and preserve the grouped entries as nested second-order
+`- [ ]` checklists under it, each keeping this schema. If either bound is
+exceeded, keep separate first-order items. After collapse, grouping is
+order or structure among those nested tasks, not extra first-order items.
 
 ## Operating guide
 
@@ -92,10 +111,15 @@ Output must be written to `quality_assessment.md` in the task folder next to `sp
      b) Replacement of novel/bespoke abstractions with canonical repo patterns.
      c) Resolution of critical resource leaks, transaction safety, and error handling bugs.
    - Never add tasks for cosmetic cleanup, code modernization, or premature abstraction.
+   - Count the coherent `- [ ] **Task:**` entries and unique files they would
+     change; apply the simple-plan collapse from the Quality Task Format
+     section before emitting first-order items.
    - Output ONLY actionable tasks adhering to the Quality Task Format.
 5. Validate task quality.
    - Confirm that no task introduces new refactoring or expands the code footprint.
    - Ensure every task reduces surface area and enforces repo pattern parity.
 6. Produce the final output.
    - Write the complete assessment and tasks into `quality_assessment.md`.
+   - After collapse, grouping is order or structure among nested
+     second-order tasks, not extra first-order items.
    - Do not include implementation code.
