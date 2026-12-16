@@ -110,9 +110,6 @@ workflow_templates:
 
   - id: loop-tasks
     kind: loop
-    # Nested second-order checklists default to one shot for the whole
-    # artifact rather than per-child dispatch. First-order-only checklists
-    # stay one unresolved first-order item per fresh worker.
     agent: worker
     inputs:
       - skill task-manager/references/loop.md
@@ -252,33 +249,14 @@ Do not include `kind: human` steps unless prompted by the operator.
 
 #### Checklist loop
 
-Start implementation after any required plan verification. Keep `kind: loop`.
-Do not omit `kind` or switch to a single non-loop assignment because the
-checklist was grouped or contains nested items. UX checks also use `kind: loop`
-but follow the UX checks pattern.
-
-A first-order item is a top-level `- [ ]` / `[-]` / `[x]` line in the
-checklist artifact (`plan.md`, `iteration_N.md`, `quality_assessment.md`, or
-the named/only checklist in `inputs`). A nested second-order checklist is
-child lines that themselves use those checkbox markers. Nested non-checkbox
-detail does not change dispatch.
+Start implementation after any required plan verification.
 
 1. Use the named checklist or the only checklist in `inputs`. If there are
    several, use `plan.md` or report the ambiguity.
-2. If the artifact contains any nested second-order checklists, mark the
-   in-progress unresolved first-order and nested items `[-]`. Dispatch one
-   worker for the whole artifact. That assignment covers every remaining
-   unresolved task, including nested second-order items. Skip already `[x]`
-   items. The worker does not stop after the first nested item; do not
-   dispatch a fresh worker per nested checkbox. Verify the assignment
-   commit. On success, mark those in-progress items `[x]` and the record
-   `done`. On failure, leave in-progress markers `[-]` and inspect commits
-   and partial work before retrying.
-3. If the artifact has only first-order items, mark the next unresolved
-   first-order item `[-]`. Dispatch a fresh worker for that item. Verify the
-   task commit and mark the item `[x]`. On failure, leave it `[-]` and
-   inspect commits and partial work before retrying. Mark the record `done`
-   when all first-order items are `[x]`.
+2. Mark the next unresolved item `[-]`. Dispatch a fresh worker for that item.
+3. Verify the task commit and mark the item `[x]`. On failure, leave it `[-]`
+   and inspect commits and partial work before retrying.
+4. Mark the record `done` when all items are `[x]`.
 
 #### Build verification
 
@@ -383,10 +361,7 @@ Each workflow entry is one record. The list order governs ordinary selection.
   when the step has no artifact output. Verify the output reflects the result.
 - **`status`** — Required record state. See **Record states**.
 - **`kind`** — Optional. Omit for one agent assignment. Use `loop` for
-  checklist implementation or `human` for a person to act and record a
-  result. Checklist implementation keeps `kind: loop`; do not drop `kind`
-  because the checklist was grouped or contains nested items. UX checks
-  also use `kind: loop` but follow the UX checks pattern.
+  checklist items or `human` for a person to act and record a result.
 - **`parallel-run-id`** — Optional batch ID. Records with the same value run
   concurrently and complete as one batch.
 - **`attemptId`** — Dispatch ID saved by the orchestrator. A retry gets a new

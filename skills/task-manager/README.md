@@ -17,12 +17,12 @@ assignment in their record inputs. Keep each prompt focused on its task.
 Treat the examples as patterns. Compose only the steps useful for the request,
 keep records in one ordered list, and give each record an ID, inputs, outputs,
 and status. A plan may inspect the code directly without a separate research
-step. Use an implementation loop (`kind: loop`) for checklist implementation, including a grouped single first-order item with nested children.
+step. Use an implementation loop when the plan has multiple ordered tasks.
 
 Preserve completed work, active attempts, and human decisions when resuming.
 Recover clear failures using saved evidence, and stop with the specific action
-needed when a decision or missing prerequisite prevents progress. Each dispatched
-assignment gets its own detailed commit describing what changed and why.
+needed when a decision or missing prerequisite prevents progress. Each completed
+implementation item gets its own detailed commit describing what changed and why.
 
 For a task title, the initializer allocates the next number for the repository's
 `Ticker` in its root `AGENTS.md`. Numbering includes active and archived tasks

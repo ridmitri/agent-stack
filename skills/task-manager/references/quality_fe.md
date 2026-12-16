@@ -67,28 +67,7 @@ Each task must use this schema:
 
 Rules:
 - Group tasks by architecture layer from the assessment, not by file.
-  Architecture-layer grouping, merge-related findings, and the nested
-  non-checkbox fields in this schema remain under each task. They do not
-  override the simple-plan collapse below. After collapse, layer grouping is
-  order or structure among nested second-order tasks, not extra first-order
-  items.
 - If lifting logic to shared abstractions is safer, explicitly plan it.
-
-Reuse the loop-contract definitions of first-order vs nested second-order
-items from `orchestrator.md` and `loop.md`. A first-order item is a top-level
-`- [ ]` / `[-]` / `[x]` line. A nested second-order checklist is child lines
-that themselves use those checkbox markers. Nested non-checkbox fields in
-this schema (`**Problem:**`, `**Trade-off:**`, `**Affected files:**`,
-`**Concrete changes:**`, `**Dependencies:**`,
-`**Existing pattern/reference:**`) are not second-order checklists.
-
-Before emitting a first-order checklist in `quality_assessment.md`, count the
-coherent work entries (the `- [ ] **Task:**` items that would otherwise be
-first-order) and the unique files those entries would change. If there are
-at most 5 entries and at most 10 unique files, emit one first-order
-`- [ ] **Task:**` and preserve the grouped entries as nested second-order
-`- [ ]` checklists under it, each keeping this schema. If either bound is
-exceeded, keep separate first-order items.
 
 ## Operating guide
 
@@ -112,9 +91,6 @@ Output must be located in `quality_assessment.md` in the task folder next to `sp
    - Use the generated analysis as a source.
    - Turn architecture and complexity findings into concrete tasks.
    - Merge related findings when they belong to the same abstraction or layer.
-   - Count the coherent `- [ ] **Task:**` entries and unique files they would
-     change; apply the simple-plan collapse from the Refactoring Task Format
-     section before emitting first-order items.
    - Add dependencies only when task order matters.
    - Output ONLY the requested tasks. Do not include any conversational filler.
 5. Validate task quality.
@@ -124,6 +100,4 @@ Output must be located in `quality_assessment.md` in the task folder next to `sp
 6. Produce the final output.
    - Group tasks by architecture layer.
    - Use the schema defined in the Refactoring Task Format section.
-   - After collapse, layer grouping is order or structure among nested
-     second-order tasks, not extra first-order items.
    - Do not include implementation code.

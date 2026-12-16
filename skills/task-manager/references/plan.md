@@ -18,20 +18,8 @@ Keep the plan concise and include:
 
 Use absolute paths for affected files. Group work into coherent tasks rather
 than one item per file. Keep verification and unrelated cleanup out of the
-implementation checklist.
-
-Reuse the loop-contract definitions of first-order vs nested second-order
-items from `orchestrator.md` and `loop.md`. A first-order item is a top-level
-`- [ ]` / `[-]` / `[x]` line. A nested second-order checklist is child lines
-that themselves use those checkbox markers. Nested non-checkbox detail is
-not a second-order checklist.
-
-Before emitting a first-order checklist, count the coherent work entries
-(the `- [ ] **Task:**` items that would otherwise be first-order) and the
-unique files those entries would change. If there are at most 5 entries and
-at most 10 unique files, emit one first-order `- [ ] **Task:**` and preserve
-the grouped entries as nested second-order `- [ ]` checklists under it. If
-either bound is exceeded, keep separate first-order items.
+implementation checklist. The implementation loop handles one item at a time.
+Each completed task receives its own detailed commit.
 
 ## Output
 
