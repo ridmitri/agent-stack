@@ -30,3 +30,4 @@ steps through `orchestrator.md`.
 3. The operator provides the decision or evidence. The orchestrator saves it in
    task metadata or the declared artifact and applies the operator's instruction
    to update state or resume.
+4. Close task - move the task folder to the sibling `./main` folder
