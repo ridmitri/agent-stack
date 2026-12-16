@@ -2,9 +2,9 @@
 
 This document describes the workflow for agentic product management.
 
-It goes one step beyond the established "spec - plan - implement" framework. It introduces Roadmap, Features, and Design.
+Durable feature and system-design documents are optional product inputs. Delivery is one ordered list in the consuming project’s `docs/plan.md`, with a folder `docs/<item-id>/` per item. Each plan item is implemented through the task skill (spec → plan → implement → verify).
 
-Features and Design are durable documents that guide task planning and execution.
+Produce and operate `docs/plan.md` using [references/plan.md](plan.md). Do not treat `.work/<task-id>/plan.md` as the product delivery list; that file belongs to the task skill.
 
 ## Identifiers and abbreviations
 
@@ -12,101 +12,87 @@ Use only the prefixes in this table. Do not invent other letter codes (for examp
 
 | Prefix | Name | Meaning | Allowed ID form | Example |
 | --- | --- | --- | --- | --- |
-| **F** | Feature | Durable user-facing capability in the product definition. Features address user needs and remain stable across milestones. | `Fn` | F1 |
-| **S** | System design | Durable technical contract, invariant, component, or design unit in the system design. | `Sn` | S1 |
-| **M** | Milestone | Capability-oriented delivery goal on the roadmap. A milestone is a user-visible capability, not a workstream or a system state. | `Mnn` | M01 |
-| **R** | Requirement | Workable product or technical requirement nested under one milestone. Each requirement maps to one implementation task. Qualify the type in prose; do not change the prefix. | `Mnn-Rnn` | M01-R01 |
-| **B** | Blocker | External precondition that must be true before the milestone's requirements can be accepted. A blocker is not a requirement and does not map to an implementation task. | `Mnn-Bnn` | M01-B01 |
-| **D** | Draft | Informal specification or implementation notes attached to a requirement. Drafts are not durable; they are absorbed into the task spec or plan. | `Dn` | D1 |
+| **F** | Feature | Optional durable user-facing capability in the product definition. Features address user needs and remain stable across plan items. They are not plan item IDs. | `Fn` | F1 |
+| **S** | System design | Optional durable technical contract, invariant, component, or design unit in the system design. They are not plan item IDs. | `Sn` | S1 |
+
+**Plan item IDs are not letter prefixes.** Each plan item uses three kebab-case words, never reused, for example `create-team-workspace`. That ID is the folder name under `docs/`. Do not use F or S identifiers as `docs/plan.md` item IDs.
 
 **Numbering**
 
-- Features and design units use sequential integers starting at 1: `F1`, `S1`.
-- Roadmap identifiers use two-digit zero padding: `M01`, `M01-R01`, `M01-B01`.
-- Requirement and blocker numbers restart at `01` for each milestone.
-- Inside a named milestone heading, short forms `R1` and `B1` are allowed in examples. In the roadmap body and in every cross-reference, use the compound form `M01-R01` or `M01-B01`.
-- List blockers above requirements in the same milestone, with the same checkbox formatting.
+- When feature or system-design documents are used, number them with sequential integers starting at 1: `F1`, `S1`.
+- Plan items are not numbered with letter prefixes. Informal notes live in the item folder and have no ID prefix. Owner outcomes use a `Decision` heading in that item’s `spec.md`, not a letter prefix.
 
 **Terms that are not ID prefixes**
 
-- **DAG** — directed acyclic graph of milestone (and, when needed, requirement) dependencies. Write `depends_on: [M01]`, not a D-prefixed ID.
-- **Spec / Plan / Implementation / Verification** — stages of the task that executes one requirement. Do not abbreviate them as S, P, I, or V identifiers.
+- **DAG** — directed acyclic graph of plan-item dependencies. Write ``Depends on: `create-team-workspace` ``, not a letter-prefixed ID.
+- **Spec / Plan / Implementation / Verification** — stages of the task skill for one plan item. Do not abbreviate them as S, P, I, or V identifiers.
 
 ## Project structure
 
 ```text
-Product
+Durable inputs (optional; not the delivery list)
 ├── Features — F1, F2, F3
-├── System Design — S1, S2, S3
-└── Roadmap
-    ├── Milestone M01
-    │   ├── B01 Blocker
-    │   ├── R01 Product Requirement
-    │   │   └── D1 Draft
-    │   ├── R02 Product Requirement
-    │   ├── R03 Technical Requirement
-    │   └── R04 Product Requirement
-    └── Milestone M02
-        └── R01 Product Requirement
+└── System Design — S1, S2, S3
+        ↓
+docs/plan.md
+├── create-team-workspace
+├── invite-workspace-member
+└── switch-workspace-context
+        ↓
+docs/<item-id>/
+├── spec.md
+└── supporting documents
 ```
 
-## Execution happens at the requirement level
+F and S documents support writing and maintaining `docs/plan.md` and each item’s `spec.md`. If they persist as files, store them as supporting documents in the folder of the latest open item that needs them, with links from earlier items.
+
+## Execution happens at the plan-item level
 
 ```text
-Requirement Mnn-Rnn
+Plan item (three kebab-case words)
 ↓
-Task
+Task skill
 ├── Spec
 ├── Plan
 ├── Implementation
 └── Verification
 ```
 
-## Roadmap operations
+The product entry point per item is `docs/<item-id>/spec.md`. Inner task artifacts stay in `.work/<task-id>/` under the task skill. Follow [references/plan.md](plan.md) for Select, Claim, Implement, Close, and plan maintenance.
 
-The roadmap consists of milestones. Each milestone includes requirements.
+## Plan items
 
-Milestones must be expressed as capabilities, not as states.
+Each plan item must be one workable, user-visible capability with verifiable acceptance, not a workstream or a system state.
 
-- **Good:** User can access the dashboard.
+- **Good:** A user can access the dashboard.
 - **Bad:** Dashboard UI and API.
 
-Requirements map to tasks and serve as spec inputs.
+Each item maps to one pass through the task skill and serves as that task’s spec input.
 
-This is the **hardest part** because it requires adjusting the scope of each requirement so that it is workable in a single task. Conversely, task scope can inflate to address the requirement fully.
+This is the **hardest part** because it requires adjusting the scope of each plan item so that it is workable in a single task. Conversely, task scope can inflate to address the item fully.
 
-In case of a scope mismatch between tasks and requirements, the escape hatch is to be defined empirically after multiple iterations following this framework.
+In case of a scope mismatch between tasks and plan items, the escape hatch is to be defined empirically after multiple iterations following this framework.
 
-## Milestones
+## Plan list
 
-Example:
+Keep one ordered list in `docs/plan.md`. Markers, checkbox first: `[ ]` open, `[-]` claimed, `[x]` done, `[~]` canceled. Use `Depends on: none` when there are no dependencies. Blockers are a state of a plan item, not a separate ID type: prefix the title with `**BLOCKED**`, add a `Blocker:` field, and keep the item in place.
 
-### M03 — Team Workspaces
+A claimed item’s dependencies are already `[x]` or `[~]`. Open items, including blocked `[ ]` lines, may still depend on earlier items that are not done. Blocked items stay `[ ]` with a `**BLOCKED**` title prefix.
 
-- [ ] **M03-R01** — A user can create a workspace.
-- [ ] **M03-R02** — A workspace owner can invite another user.
-- [ ] **M03-R03** — An invited user can join the workspace.
-- [ ] **M03-R04** — Members can access only data belonging to their workspace.
-- [ ] **M03-R05** — Users belonging to multiple workspaces can switch between them.
+```text
+[x] - [<TICKER>-<NNN>_create_team_workspace] Create team workspace
+  - ID: `create-team-workspace` · Depends on: none
+  - Acceptance: a user can create a workspace.
+  - Evidence: verification recorded on the item’s branch.
 
-## Use DAGs for milestones and requirements
+[-] - [<TICKER>-<NNN>_invite_workspace_member] Invite workspace member, [references](./invite-workspace-member/spec.md)
+  - ID: `invite-workspace-member` · Depends on: `create-team-workspace`
+  - Acceptance: a workspace owner can invite another user.
 
-Example:
-
-```yaml
-M01:
-  goal: Authentication
-  depends_on: []
-
-M02:
-  goal: Workspace membership
-  depends_on: [M01]
-
-M03:
-  goal: Invitations
-  depends_on: [M01]
-
-M04:
-  goal: Billing
-  depends_on: [M02]
+[ ] - **BLOCKED** Switch workspace context, [references](./switch-workspace-context/spec.md)
+  - ID: `switch-workspace-context` · Depends on: `invite-workspace-member`
+  - Blocker: identity provider must support multi-membership; see [blocker](./switch-workspace-context/spec.md#blocker).
+  - Acceptance: users in multiple workspaces can switch between them.
 ```
+
+`Depends on:` is the DAG. Execution procedure, branch slugs, and how to maintain this list are in [references/plan.md](plan.md).
