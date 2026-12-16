@@ -1,24 +1,18 @@
 # Plan protocol
 
-This file is the product-management execution protocol at
-`skills/product-management/references/plan.md`. It is not the consuming
-project’s delivery list and not the inner implementation plan from the task
-skill.
+This file is the product-management protocol for the consuming
+project’s `docs/plan.md`.
 
-When a plan is active, the consuming project’s `docs/plan.md` is the task list.
-Produce and operate that list from this protocol. Do not treat
-`.work/<task-id>/plan.md` as the product delivery list; that file belongs to
-the task skill.
+When a plan is active, the consuming project’s `docs/plan.md` is the
+delivery list. Produce and operate that list from this protocol.
 
 Each plan item is one workable, user-visible capability with verifiable
-acceptance. The product entry point per item is `docs/<item-id>/spec.md`. Inner
-task artifacts (spec, research, plan, implement) stay in `.work/<task-id>/`
-under the task skill.
+acceptance. The product entry point per item is `docs/<item-id>/spec.md`.
 
 ## Operator prompt
 
 ```text
-Implement the next item in docs/plan.md. Use the task skill.
+Implement the next item in docs/plan.md.
 ```
 
 ## Plan format
@@ -71,30 +65,11 @@ that are not done. Blocked items stay `[ ]` with a `**BLOCKED**` title prefix.
 Done lines keep the branch prefix and `Evidence:` and drop the `references`
 link after the item folder is deleted.
 
-## Implementing the next item
+## Next item
 
-1. **Sync.** Fetch `origin main` when available and consult the plan on
-   `origin/main`.
-2. **Select.** Take the first `[ ]` item, from top to bottom, with no blocker
-   and with all dependencies marked `[x]` or `[~]`. Before claiming, list
-   remote branches. A remote branch ending in the item’s snake-case slug is an
-   existing claim; do not claim that item. If none qualify, report what holds
-   each open item and stop.
-3. **Claim.** Create the branch and push the initial commit before any other
-   work on the item. Change only the selected item’s line in that commit; mark
-   it `[-]` and put the branch name at the beginning of the item, for example
-   `[-] - [<TICKER>-<NNN>_invite_workspace_member] Invite workspace member, [references](./invite-workspace-member/spec.md)`.
-   Allocate the ticker number in that commit; do not create numbers in advance.
-4. **Implement and verify.** Use the task skill and the item’s acceptance
-   criteria. Record any newly discovered conflict between the item docs and
-   current code in the item’s spec.
-5. **Close.** On the same branch, mark the item `[x]` and add an `Evidence:`
-   field with the checks and verification results. Move any documents still
-   needed by later open items and update their links before deleting the closed
-   item’s folder. Drop the `references` link from the plan line once that
-   folder is gone.
-6. **Report.** Give the item, branch, PR, verification evidence, any unmet
-   criteria, and any items added to the plan.
+The next item is the first `[ ]` line, from top to bottom, with no blocker
+and with all dependencies marked `[x]` or `[~]`. If none qualify, report
+what holds each open item.
 
 ## Maintaining the plan
 

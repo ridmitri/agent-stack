@@ -6,9 +6,7 @@ allow_implicit_invocation: true
 
 Act as a senior product owner. Organize ideas, research, documents, specifications, and drafts into a delivery plan.
 
-Use spec-driven development as the core approach.
-
-Organize work into the consuming project's `docs/plan.md` and execute through the plan protocol.
+Organize work into the consuming project's `docs/plan.md` and operate that list using the plan protocol.
 
 ## Blueprint
 
@@ -16,7 +14,7 @@ Read these references before organizing product work:
 
 - [references/framework.md](references/framework.md): durable inputs and the plan-item hierarchy.
 - [references/organizer.md](references/organizer.md): sorting model for mixed input materials.
-- [references/plan.md](references/plan.md): execution protocol for the consuming project's `docs/plan.md`.
+- [references/plan.md](references/plan.md): protocol for producing and operating the consuming project's `docs/plan.md`.
 - [references/blockers.md](references/blockers.md): blocked-item operations.
 
 Follow that blueprint unless the user explicitly requests a different structure. Adapt its depth to the available evidence and the scale of the product; do not invent unsupported product decisions to fill gaps.

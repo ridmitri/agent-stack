@@ -2,9 +2,9 @@
 
 This document describes the workflow for agentic product management.
 
-Durable feature and system-design documents are optional product inputs. Delivery is one ordered list in the consuming project’s `docs/plan.md`, with a folder `docs/<item-id>/` per item. Each plan item is implemented through the task skill (spec → plan → implement → verify).
+Durable feature and system-design documents are optional product inputs. Delivery is one ordered list in the consuming project’s `docs/plan.md`, with a folder `docs/<item-id>/` per item.
 
-Produce and operate `docs/plan.md` using [references/plan.md](plan.md). Do not treat `.work/<task-id>/plan.md` as the product delivery list; that file belongs to the task skill.
+Produce and operate `docs/plan.md` using [references/plan.md](plan.md).
 
 ## Identifiers and abbreviations
 
@@ -25,7 +25,7 @@ Use only the prefixes in this table. Do not invent other letter codes (for examp
 **Terms that are not ID prefixes**
 
 - **DAG** — directed acyclic graph of plan-item dependencies. Write ``Depends on: `create-team-workspace` ``, not a letter-prefixed ID.
-- **Spec / Plan / Implementation / Verification** — stages of the task skill for one plan item. Do not abbreviate them as S, P, I, or V identifiers.
+- **spec** and **plan** — ordinary words, not ID prefixes.
 
 ## Project structure
 
@@ -46,19 +46,7 @@ docs/<item-id>/
 
 F and S documents support writing and maintaining `docs/plan.md` and each item’s `spec.md`. If they persist as files, store them as supporting documents in the folder of the latest open item that needs them, with links from earlier items.
 
-## Execution happens at the plan-item level
-
-```text
-Plan item (three kebab-case words)
-↓
-Task skill
-├── Spec
-├── Plan
-├── Implementation
-└── Verification
-```
-
-The product entry point per item is `docs/<item-id>/spec.md`. Inner task artifacts stay in `.work/<task-id>/` under the task skill. Follow [references/plan.md](plan.md) for Select, Claim, Implement, Close, and plan maintenance.
+The product entry point per item is `docs/<item-id>/spec.md`. List shape and maintenance live in [references/plan.md](plan.md).
 
 ## Plan items
 
@@ -67,11 +55,9 @@ Each plan item must be one workable, user-visible capability with verifiable acc
 - **Good:** A user can access the dashboard.
 - **Bad:** Dashboard UI and API.
 
-Each item maps to one pass through the task skill and serves as that task’s spec input.
+This is the **hardest part** because it requires adjusting the scope of each plan item so that it is one capability with verifiable acceptance.
 
-This is the **hardest part** because it requires adjusting the scope of each plan item so that it is workable in a single task. Conversely, task scope can inflate to address the item fully.
-
-In case of a scope mismatch between tasks and plan items, the escape hatch is to be defined empirically after multiple iterations following this framework.
+In case of a scope mismatch between a plan item and the capability it is meant to deliver, the escape hatch is to be defined empirically after multiple iterations following this framework.
 
 ## Plan list
 
@@ -95,4 +81,4 @@ A claimed item’s dependencies are already `[x]` or `[~]`. Open items, includin
   - Acceptance: users in multiple workspaces can switch between them.
 ```
 
-`Depends on:` is the DAG. Execution procedure, branch slugs, and how to maintain this list are in [references/plan.md](plan.md).
+`Depends on:` is the DAG. Branch slugs and how to maintain this list are in [references/plan.md](plan.md).

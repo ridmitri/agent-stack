@@ -12,7 +12,7 @@ Treat this file as a sorting model, not a rigid procedure. Follow the structure 
   - Product-item specifications at `docs/<item-id>/spec.md`.
   - Informal drafts and supporting notes in that item folder.
 
-`docs/<item-id>/spec.md` is the product-item entry point. Inner task spec, plan, and implement artifacts stay in `.work/<task-id>/` under the task skill. Do not nest those files under `docs/`.
+`docs/<item-id>/spec.md` is the product-item entry point. Product delivery files live under `docs/`.
 
 ## 2. Align the file structure
 
