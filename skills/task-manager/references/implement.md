@@ -22,10 +22,15 @@ routing table. This reference includes dedicated guidance for backend API work.
   fully and use targeted reads for large files.
 - Implement only the current task. Do not refactor adjacent code, add
   unplanned improvements, or address unrelated issues.
-- For a `kind: loop` assignment, the caller supplies one selected checklist
-  item. Implement only that item. On retry, inspect and account for its partial
-  changes. Report success or failure to the caller; do not edit checklist
-  markers, select subsequent items, or change workflow status. Other assignments follow their supplied work contract.
+- For a `kind: loop` assignment, implement the supplied loop unit. When the
+  checklist artifact has only first-order items, the caller supplies one
+  selected first-order item; implement only that item. When the artifact
+  contains any nested second-order checklists, the assignment is the whole
+  artifact: complete every remaining unresolved task, including nested
+  second-order items, and do not redo `[x]` items. On retry, inspect and
+  account for partial changes. Report success or failure to the caller; do
+  not edit checklist markers, select subsequent items, or change workflow
+  status. Other assignments follow their supplied work contract.
 
 ## Verification and completion
 
@@ -37,5 +42,6 @@ Verification is performed separately as in `cleanup ` and `checks` steps by anot
 After completing the assigned task, commit its changes in the verified task
 checkout. Stage only the files for this task and review the staged diff. Use a
 specific commit message that describes what changed and why. Report the commit
-hash to the orchestrator. In a checklist loop, make one task-scoped commit for
-each completed item before reporting it complete.
+hash to the orchestrator. In a checklist loop, make one task-scoped commit per
+dispatched assignment before reporting it complete. A nested single-shot is
+one assignment and one commit, not one commit per nested checkbox.
