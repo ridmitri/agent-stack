@@ -115,10 +115,14 @@ def read_metadata_template():
     reference = Path(__file__).resolve().parent.parent / "references/orchestrator.md"
     opening, _, remainder = reference.read_text(encoding="utf-8").partition("\n")
     frontmatter, closing, _ = remainder.partition("\n---\n")
-    template, patterns, _ = frontmatter.partition("\nworkflow_patterns:\n")
-    if (opening != "---" or not closing or not patterns
+    template = frontmatter
+    for marker in ("\nworkflow_templates:\n", "\nworkflow_patterns:\n"):
+        if marker in template:
+            template, _, _ = template.partition(marker)
+            break
+    if (opening != "---" or not closing
             or not template.startswith("task:\n") or "\nworkflow:\n" not in template):
-        raise ValueError(f"Expected task and workflow before workflow_patterns in {reference}")
+        raise ValueError(f"Expected task and workflow in orchestrator frontmatter: {reference}")
     return template.rstrip() + "\n"
 
 
