@@ -4,7 +4,7 @@ This document describes the workflow for agentic product management.
 
 Durable feature and system-design documents are optional product inputs. Delivery is the consuming project’s `docs/plan.md` plus an optional sibling `docs/backlog.md` that shares `docs/<item-id>/` and may exist while the plan file is absent. IDs must be unique across whichever lists exist.
 
-Produce and operate `docs/plan.md` using [references/plan.md](plan.md). Produce and maintain `docs/backlog.md` using [references/backlog.md](backlog.md).
+Produce and operate `docs/plan.md` using [references/plan.md](plan.md). Produce and maintain `docs/backlog.md` by applying that same protocol; [references/backlog.md](backlog.md) only overrides automation.
 
 ## Identifiers and abbreviations
 
@@ -24,7 +24,7 @@ Use only the prefixes in this table. Do not invent other letter codes (for examp
 
 Follow-up discovered while executing a plan item is not a new letter prefix. It is an ordinary plan item (three kebab-case words and `docs/<item-id>/`) or an update to an existing folder-bearing item’s spec.
 
-Backlog items are ordinary items (or updates to an existing folder-bearing backlog item’s spec), not a new prefix. Protocol: [references/backlog.md](backlog.md).
+Backlog items are ordinary items (or updates to an existing folder-bearing backlog item’s spec), not a new prefix. They use the plan protocol; [references/backlog.md](backlog.md) only overrides automation.
 
 **Terms that are not ID prefixes**
 
@@ -53,7 +53,7 @@ Both lists share `docs/<item-id>/`. `docs/backlog.md` may exist while `docs/plan
 
 F and S documents support writing and maintaining `docs/plan.md`, optional `docs/backlog.md`, and each item’s `spec.md`. If they persist as files, store them as supporting documents in the folder of the latest open item that needs them, with links from earlier items.
 
-The product entry point per item is `docs/<item-id>/spec.md`. Plan list shape and maintenance live in [references/plan.md](plan.md). Sibling backlog protocol lives in [references/backlog.md](backlog.md).
+The product entry point per item is `docs/<item-id>/spec.md`. List shape and maintenance live in [references/plan.md](plan.md). [references/backlog.md](backlog.md) applies that protocol to `docs/backlog.md`.
 
 ## Plan items
 
@@ -88,4 +88,4 @@ A claimed item’s dependencies are already `[x]` or `[~]`. Open items, includin
   - Acceptance: users in multiple workspaces can switch between them.
 ```
 
-`Depends on:` is the DAG. Plan `Depends on:` refers to plan item IDs. Backlog `Depends on:` is defined in [references/backlog.md](backlog.md). When follow-up is DAG-relevant, `Depends on:` may be updated in either direction. Insertion order, next-item selection, and claimed-marker restore are in [references/plan.md](plan.md). Branch slugs and how to maintain this list are also there.
+`Depends on:` is the DAG of item IDs. When follow-up is DAG-relevant, `Depends on:` may be updated in either direction. Insertion order, next-item selection, and claimed-marker restore are in [references/plan.md](plan.md). Branch slugs and how to maintain this list are also there. [references/backlog.md](backlog.md) uses the same DAG rules and only overrides automation.

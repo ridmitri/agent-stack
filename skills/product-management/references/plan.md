@@ -4,9 +4,9 @@ This file is the product-management protocol for the consuming
 project’s `docs/plan.md`.
 
 When a plan is active, the consuming project’s `docs/plan.md` is the
-delivery list. Produce and operate that list from this protocol. A
-sibling `docs/backlog.md` protocol lives in
-[references/backlog.md](backlog.md).
+delivery list. Produce and operate that list from this protocol.
+[references/backlog.md](backlog.md) applies this same protocol to
+`docs/backlog.md` and overrides only automation.
 
 Each plan item is one workable, user-visible capability with verifiable
 acceptance. The product entry point per item is `docs/<item-id>/spec.md`.
@@ -31,8 +31,8 @@ Keep one ordered list in `docs/plan.md`. Each item:
 ```
 
 - Markers, checkbox first: `[ ]` open, `[-]` claimed, `[x]` done, `[~]` canceled.
-- Use `Depends on: none` when there are no dependencies. Plan `Depends on:`
-  refers to plan item IDs, not backlog IDs.
+- Use `Depends on: none` when there are no dependencies. `Depends on:`
+  refers to item IDs.
 - For a blocked item, prefix the title with `**BLOCKED**` and add a `Blocker:`
   field with a short explanation and a link to that item’s `spec.md#blocker`.
   Keep the item in place. Blocked items stay `[ ]`.
