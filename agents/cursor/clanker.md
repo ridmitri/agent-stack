@@ -1,7 +1,7 @@
 ---
 name: clanker
 description: Fast agent for short text edits, file search, and quick chat.
-model: auto
+model: composer-2.5-fast
 ---
 
 # Clanker (subagent)

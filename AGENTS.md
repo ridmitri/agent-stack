@@ -20,6 +20,20 @@ Keep durable project guidance in this root `AGENTS.md`. The code is the specific
 - Duplication guardrail: Before creating a new branch, list all remote branches and check whether an open branch matches one of the plan items. If one exists, stop and report it.
 - Always delete the remote branch after merging it.
 
+## Cloud and harness assets
+
+Cloud sessions start from an initial prompt and this repository.
+
+Use committed assets:
+
+- This `AGENTS.md`
+- Cursor agents at `.cursor/agents/`
+- Codex agents at `agents/codex/`
+
+Skill source lives under `skills/`. This repository does not install skills. Consuming packages install them individually.
+
+When running task-manager, do not execute a workflow record on the parent agent. Spawn the record's `agent` name. Those names are cost tiers: `engineer` is complex, `worker` / `reviewer` / `designer` are regular, `clanker` is simple. If the harness cannot spawn the named agent, use the `model` from the matching harness agent file instead of the parent model.
+
 ## Roadmap execution protocol
 
 When there is an active plan, use [docs/plan.md](./docs/plan.md) as the task list.

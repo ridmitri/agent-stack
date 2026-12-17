@@ -1,5 +1,7 @@
 # Agents and Model guidelines
 
+Cursor loads these roles from `.cursor/agents/` in this repository. Keep that directory in sync with the Markdown files here.
+
 Use these Cursor Agent slugs in the YAML `model:` field.
 
 1. Clanker — `composer-2.5-fast`

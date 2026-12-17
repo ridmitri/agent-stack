@@ -2,21 +2,11 @@
 
 A set of prompts and skills for AI-assisted development.
 
-## Cloud skill setup
+## Cloud
 
-Run the setup script on Unix after checking out agent-stack, before starting the agent.
+Cloud agents receive an initial prompt and this repository. They use `AGENTS.md` and harness agent files already in the tree (`.cursor/agents/` for Cursor, `agents/codex/` for Codex). The parent agent must spawn each workflow record's `agent` instead of doing that step on the parent model.
 
-```sh
-./scripts/setup-skills.sh
-```
-
-This installs every bundle from `skills/` into `.agents/skills/` in the agent-stack checkout. To install into another existing project, pass its root directory.
-
-```sh
-./scripts/setup-skills.sh /path/to/project
-```
-
-The script uses the bundles from this checkout, including `task-manager`. It preserves bundled references and helper scripts. Reruns skip matching bundles and report conflicts with existing project-local bundles.
+Skill bundles live under `skills/` as source. This repository does not install them. Consuming packages install skills individually. Distribution is out of scope.
 
 ## Task Manager
 
@@ -57,7 +47,7 @@ Task metadata represents a dense log of all executed steps and their statuses. I
 
 ### Agents
 
-The `agents` directory contains subagent configs for task-manager roles: engineer, worker, designer and others. They define the agent’s model, effort where supported, and general working instructions. The orchestrator supplies the instructions for each specific task.
+The `agents` directory contains subagent configs for task-manager roles: engineer, worker, designer and others. Cursor also loads the same roles from `.cursor/agents/`. They define the agent’s model, effort where supported, and general working instructions. The orchestrator supplies the instructions for each specific task.
 
 This keeps subagents generic while allowing them to load the skills relevant to the supplied prompt.
 
