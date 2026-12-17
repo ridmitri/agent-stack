@@ -175,7 +175,11 @@ agent. Preserve edits and results saved by other agents or the operator.
 - Run unattended by default. Save blockers and continue eligible work that can
   proceed independently. End the run when remaining work requires an operator.
 - Resolve skill references and script paths from the loaded bundle. Run scripts
-  by their resolved paths.
+  by their resolved paths. The host installs this bundle; agent-stack does not.
+- The parent agent must not perform a record's work. Spawn `workflow[].agent`.
+  Those names are harness cost tiers (`engineer` complex, `worker` regular,
+  `clanker` simple). If the harness cannot spawn that name, use the `model`
+  from the matching harness agent file instead of the parent model.
 
 ## Step 0. Select work
 

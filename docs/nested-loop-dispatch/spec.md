@@ -61,4 +61,4 @@ In scope: the task-manager protocol and guidance that define `kind: loop`, check
 
 Out of scope unless required to keep those references consistent: new record kinds, human gates, changes to checks / cleanup / testing references, product-management, or copies of the skill outside `skills/task-manager/`.
 
-The owned bundle is `skills/task-manager/`. Do not treat copies under `.agents/skills/` or `.claude/skills/` as the source to edit.
+The owned bundle is `skills/task-manager/`.
