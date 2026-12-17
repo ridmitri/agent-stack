@@ -8,7 +8,11 @@ __pycache__/
 !AGENTS.md
 !skills/
 .work/
-/.agents/skills/
+
+# Track Cursor harness agents; a global ignore otherwise drops .cursor/.
+!.cursor/
+!.cursor/agents/
+!.cursor/agents/**
 
 # Local Gitleaks configuration and private generated state.
 /config/gitleaks/.gitleaks.toml
