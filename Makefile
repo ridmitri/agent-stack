@@ -8,8 +8,9 @@ install:
 	@test -d skills || { echo "install: missing required source skills/" >&2; exit 1; }
 	@test -d .cursor/agents || { echo "install: missing required source .cursor/agents/" >&2; exit 1; }
 	@test -d agents/codex || { echo "install: missing required source agents/codex/" >&2; exit 1; }
+	@test -f agents/codex/config.toml || { echo "install: missing required source agents/codex/config.toml" >&2; exit 1; }
 	@test -d agents/opencode || { echo "install: missing required source agents/opencode/" >&2; exit 1; }
-	mkdir -p "$(AGENTS_PATH)/skills" "$(CURSOR_PATH)/agents" "$(CODEX_PATH)/agents" "$(OPENCODE_PATH)/agents"
+	mkdir -p "$(AGENTS_PATH)/skills" "$(CURSOR_PATH)/agents" "$(CODEX_PATH)" "$(CODEX_PATH)/agents" "$(OPENCODE_PATH)/agents"
 	@copied=0; \
 	for dir in skills/*/; do \
 		[ -f "$${dir}SKILL.md" ] || continue; \
@@ -35,6 +36,7 @@ install:
 		copied=1; \
 	done; \
 	if [ "$$copied" -eq 0 ]; then echo "install: missing Codex role files in agents/codex/" >&2; exit 1; fi
+	cp "agents/codex/config.toml" "$(CODEX_PATH)/config.toml"
 	@copied=0; \
 	for f in agents/opencode/*.md; do \
 		[ -f "$$f" ] || continue; \
