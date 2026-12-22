@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: General implementation agent for code changes, local shell commands, tests, and targeted repo work.
-model: cursor-grok-4.6-high-fast
+model: cursor-grok-4.7-medium
 ---
 
 # Reviewer (subagent)

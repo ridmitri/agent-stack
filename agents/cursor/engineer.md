@@ -1,7 +1,7 @@
 ---
 name: engineer
 description: High-intelligence research, planning, and implementation agent. Use for repo investigation, scoped planning, and assigned implementation work.
-model: cursor-grok-4.6-xhigh-fast
+model: cursor-grok-4.7-high
 ---
 
 # Engineer
